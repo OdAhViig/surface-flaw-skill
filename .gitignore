@@ -1,0 +1,10 @@
+# 图片材料不入库（题目素材，体积大且非代码）
+images/
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.webp
+
+# macOS
+.DS_Store
