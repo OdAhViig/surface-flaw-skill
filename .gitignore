@@ -6,5 +6,13 @@ images/
 *.gif
 *.webp
 
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# 运行产物
+runs/
+
 # macOS
 .DS_Store

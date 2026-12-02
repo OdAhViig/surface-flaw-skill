@@ -1,0 +1,322 @@
+---
+name: surface-flaw-skill
+description: >-
+  Inspect multi-view product photos (item-pXX folders) for linear scratches and
+  local surface defects, and produce a quantified per-group report. Use when the
+  task asks to find scratches, dents, chips, or other surface flaws, or to
+  evaluate a folder of product images. Deterministic CV proposes candidates; the
+  host agent judges crops; scripts measure and finalize.
+compatibility: "Agent Skills open standard; Python 3.12+ (tested on 3.12.10); requires an image-reading host agent"
+metadata:
+  version: "0.2.0"
+  stage: "v0.2 cross-view clusters, agent-confirmed"
+allowed-tools: Bash, Read, Write
+---
+
+# Surface Flaw Skill
+
+Detect two families of surface defects in white-background product photos:
+
+- **Linear marks**: scratches, scuffs, cracks.
+- **Local defects**: dents, chips, missing material, contamination.
+
+The Skill does not decide semantics by itself. A deterministic CV stage proposes
+candidate regions, the host agent looks at the crops and rejects reflections,
+edges, seams, and texture, and the scripts measure the accepted candidates. It
+never calls a network service.
+
+Script-first is conditional: a step stays in scripts only when its measured
+accuracy, stability, and runtime are good enough. When they are not, the host
+agent performs the step or confirms the script's proposal. This rule applies to
+every stage, not only cross-view reasoning.
+
+## Requirements
+
+- Python 3.12+ (tested on 3.12.10); install `numpy`, `opencv-python-headless`,
+  `scikit-image`, `scipy`, `pillow` from `requirements.txt`.
+- Commands below use `python3`; if the dependencies live in a venv, substitute
+  `.venv/bin/python` (or activate the venv first).
+- The host agent must be able to read images. Step 0 proves it; if the probe
+  fails, stop and report that the host cannot run this Skill.
+- Input layout: `images/item-pXX/view-YY.png`, one folder per item. Any image
+  extension supported by OpenCV is accepted.
+
+## Workflow
+
+Run commands from the directory that contains `images/` and this Skill folder.
+
+### 0. Image-reading probe
+
+```bash
+python3 surface-flaw-skill/scripts/probe.py generate --out runs/probe
+```
+
+Read `runs/probe/probe.png`. Identify the color and shape of each tile from left
+to right. Write `runs/probe/answer.json`:
+
+```json
+{"sequence": ["red-square", "blue-circle"]}
+```
+
+Use the exact `<color>-<shape>` format; allowed values are listed in
+`runs/probe/probe.json`. Then run:
+
+```bash
+python3 surface-flaw-skill/scripts/probe.py check --out runs/probe
+```
+
+Exit code 0 means the host can read images. Any non-zero exit means the host
+cannot run this Skill; stop and report the failure. Do not continue without a
+passing probe.
+
+### 1. Run the CV stages
+
+```bash
+python3 surface-flaw-skill/scripts/pipeline.py --input images --out runs
+```
+
+Optional: `--groups item-p17,item-p27` to limit the run. The pipeline writes:
+
+- `runs/inventory.json` — groups, views, resolution, quality flags.
+- `runs/segment/` — object masks, overlays, per-view QA.
+- `runs/candidates/` — `candidates.json`, `questions.json`, per-view sheets,
+  and candidate crops.
+
+The stages are deterministic and offline. If a mask fails, the view is marked
+`fail` and the candidate stage either skips it or marks it; it is never treated
+as "no defect".
+
+### 2. Judge candidates
+
+Read `runs/candidates/questions.json`. It lists every candidate with:
+
+- `candidate_id`, `group_id`, `view`, `label`
+- `image`, `sheet`, `crop`
+- `bbox`, `source`, `type_hint`, `polarity`, `score`, `measure`
+
+Read each view sheet: the top is the full object with the mask overlay, and the
+numbered tiles are candidate crops. Judge each candidate from the crop, using the
+context only to orient yourself. `type_hint` is a CV hint, not the answer.
+
+Write `runs/candidates/judgments.json`:
+
+```json
+{
+  "judgments": [
+    {
+      "candidate_id": "item-p17-view-01-c1",
+      "is_defect": true,
+      "type": "scratch",
+      "confidence": 0.8,
+      "reason": "",
+      "evidence": "diagonal scratch on the plate surface"
+    },
+    {
+      "candidate_id": "item-p17-view-01-c2",
+      "is_defect": false,
+      "type": "none",
+      "confidence": 0.8,
+      "reason": "reflection",
+      "evidence": "bright vertical highlight"
+    }
+  ]
+}
+```
+
+Rules:
+
+- Answer every candidate in `questions.json`; do not add or omit ids.
+- `is_defect` must be `true` or `false`.
+- `type` when `is_defect` is true: `scratch`, `scuff`, `crack`, `chip`,
+  `missing_material`, `dent`, `contamination`, or `other`.
+- `type` when false: `none`.
+- `reason` when false: `reflection`, `edge`, `seam`, `texture`, `blur`, or
+  `other`.
+- `confidence` is 0–1. If the crop is ambiguous, lower it; do not guess high.
+- Judge the object, not the background. Reflections, machined seams, mold lines,
+  and the object outline are not defects.
+
+### 3. Finalize
+
+```bash
+python3 surface-flaw-skill/scripts/finalize.py \
+  --input images \
+  --candidates runs/candidates/candidates.json \
+  --judgments runs/candidates/judgments.json \
+  --segment runs/segment/segment.json \
+  --out runs/final
+```
+
+The command fails if a candidate has no judgment. Use `--allow-missing` only
+when you intentionally want unanswered candidates marked `pending`.
+
+Outputs:
+
+- `runs/final/final.json` — all groups plus `run_meta`.
+- `runs/final/<group>/report.json` — group contract.
+- `runs/final/<group>/annotated/*.jpg` — boxes for defects and rejected
+  candidates.
+
+### 4. Cross-view aggregation (optional)
+
+If the same defect appears in several views, supply pose labels and let the
+script propose clusters. The host agent must give every view a visible face and
+an in-plane reference angle; the script never guesses them.
+
+Write `runs/pose_labels.json`:
+
+```json
+{
+  "item-pXX": {
+    "views": {
+      "view-01": {"visible_faces": ["front"], "relative_angle_deg": 0},
+      "view-02": {"visible_faces": ["front"], "relative_angle_deg": 270}
+    }
+  }
+}
+```
+
+A group with five views needs five entries in its `views` object; the example
+shows only two for brevity.
+
+`relative_angle_deg` is the clockwise in-plane rotation of the object from the
+chosen reference view, `0/360` convention. The reference view itself is
+`0`; there is no separate reference-view field. Only `visible_faces` and
+`relative_angle_deg` are read; extra fields are ignored (they may be kept for
+traceability). Every view in every group must be labelled; a missing label or
+empty `visible_faces` makes `finalize.py` exit 2.
+
+First pass, with `--pose` but without decisions:
+
+```bash
+python3 surface-flaw-skill/scripts/finalize.py \
+  --input images --candidates runs/candidates/candidates.json \
+  --judgments runs/candidates/judgments.json \
+  --segment runs/segment/segment.json --out runs/final \
+  --pose runs/pose_labels.json
+```
+
+This writes `runs/final/proposals.json` and one montage per pending cluster under
+`runs/final/pending_clusters/`, then exits 2 if any pending cluster needs a
+decision. Clusters are split into:
+
+- `high_confidence_clusters` — mutual-nearest pairs with a clear cost margin;
+  aggregated automatically.
+- `pending_clusters` — plausible clusters that the agent must confirm.
+- `singles` — candidates with no cross-view partner.
+
+Read each pending montage and write `runs/final/cluster_decisions.json`:
+
+```json
+{
+  "decisions": [
+    {"cluster_id": "item-p17-p01", "action": "merge",
+     "reason": "same long scratch in three views"},
+    {"cluster_id": "item-p27-p05", "action": "split",
+     "groups": [["item-p27-view-01-c5", "item-p27-view-03-c1",
+                 "item-p27-view-05-c5"],
+                ["item-p27-view-04-c1"]],
+     "reason": "short double line vs separate long line"}
+  ]
+}
+```
+
+Actions:
+
+- `merge` — the members are one physical defect; count once.
+- `split` — not one defect. `groups` must partition the members; omit it to make
+  every member independent. A subgroup may contain two candidates from one view
+  when one long line was cut into segments; the explicit grouping overrides the
+  one-candidate-per-view rule.
+- `keep` — do not merge; keep each member as a singleton and mark it
+  `pending_confirmation`.
+- `reject` — the whole cluster is not a defect; members move to `rejected`.
+
+Every pending cluster needs exactly one decision; missing, unknown, or malformed
+decisions make `finalize.py` exit 2. `--cluster-decisions` without `--pose` is
+also an error. Then rerun the same command with
+`--cluster-decisions runs/final/cluster_decisions.json`.
+
+Aggregation rules:
+
+- One cluster yields one defect record; `present_in = k/n` counts distinct
+  evidence views, never summing areas.
+- The representative member is the highest tier, then the largest `size_ratio`.
+- Non-merged members stay separate; nothing is merged silently.
+- A view whose mask is missing or unreadable is excluded from cross-view
+  matching and reported in `summary.unjudgeable_views`; its candidates are kept
+  as `unjudgeable` records (or `pending` if unanswered), never dropped or
+  reported as clean.
+- A cross-view defect keeps `cluster_id`; singles carry `cluster_id: null` so
+  the field is always present in cross-view mode.
+
+## Output contract
+
+Each group report contains:
+
+- `object`: mask status and a representative equivalent diameter `D`.
+- `defects[]`: one record per accepted candidate (per cluster in cross-view
+  mode), with `id`, `type`, `tier`, `tier_reason`, `bbox` in original-image
+  coordinates, `measure`, `confidence`, `evidence_views`, `present_in`,
+  `severity`, `candidate_id`. Cross-view mode adds `candidate_ids` and
+  `cluster_id`; `keep` decisions add `pending_confirmation: true`.
+- `rejected[]`: candidates judged non-defects, with reason and confidence.
+- `pending[]`: unanswered candidates, only with `--allow-missing`.
+- `summary`: counts of `confirmed`, `below_threshold`, `unjudgeable`,
+  `pending_confirmation`, rejected, and pending; `unjudgeable_views` with
+  reasons.
+- `derived_score`: a reference-only score; it is not an evaluator score and does
+  not replace a rubric.
+- `views[]`: per-view mask quality.
+
+Measurement basis:
+
+- Line-like types: `size_ratio = skeleton_length / D`; width = area / length.
+- Blob-like types: `size_ratio = equivalent_diameter / D`.
+- `D = sqrt(4 × visible object area / π)`.
+- `tier` rules (v0, uncalibrated): below 25 px or no `D` → `unjudgeable`;
+  `size_ratio < 0.05` → `below_threshold`; confidence < 0.50 →
+  `below_threshold`; otherwise `confirmed`.
+
+No physical units are emitted: without calibration, only pixels and ratios are
+reported. `unjudgeable` is not "no defect".
+
+## Failure handling
+
+- Probe non-zero: stop; the host cannot read images.
+- Missing `judgments.json` or missing ids: `finalize.py` exits 2 and lists them.
+- Empty mask or mask QA `fail`: affected view is `unjudgeable`; do not report it
+  as clean. In cross-view mode the view is excluded from matching, the run
+  continues, and its candidates are emitted as `unjudgeable` records.
+- A candidate crop that is too small or blurred: judge with low confidence; the
+  scripts still report the measurement basis.
+
+## Limits (v0)
+
+- Tested on four groups (`item-p17`, `item-p27`, `item-p02`, `item-p12`), not all
+  30.
+- Cross-view matching works only with complete pose labels. Script clustering is
+  a proposal, not a decision: dense scratches can be over- or under-merged, and
+  the agent confirms every pending cluster.
+- Candidates that split one long scratch within a single view stay separate even
+  after cross-view matching; two clusters can still describe segments of the
+  same physical line unless the agent splits/merges explicitly.
+- Thresholds, matching parameters, and the reference-score weights are starting
+  values, not calibrated.
+- `min_defect_px` currently uses the response-threshold area, not the area at the
+  final crop input scale.
+
+## Files
+
+```text
+surface-flaw-skill/
+├── SKILL.md
+└── scripts/
+    ├── pipeline.py      # inventory -> segment -> candidates
+    ├── inventory.py     # manifest and quality flags
+    ├── segment.py       # object mask and mask QA
+    ├── candidates.py    # line/blob candidates, crops, sheets, questions
+    ├── probe.py         # host image-reading handshake
+    └── finalize.py      # judgments -> tiers, cross-view proposals, reports,
+                         # annotations, reference score
+```

@@ -1,0 +1,5 @@
+numpy==2.5.5
+opencv-python-headless==4.10.0.84
+scikit-image==0.26.0
+scipy==1.18.1
+pillow==13.0.0
