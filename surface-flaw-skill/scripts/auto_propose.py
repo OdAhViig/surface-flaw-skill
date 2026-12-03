@@ -113,8 +113,9 @@ def grow_measure(
     config: dict,
     steps: int,
     factor: float,
+    object_d: float = 0.0,
 ) -> dict | None:
-    best = measure_line(gray, mask, bbox, config)
+    best = measure_line(gray, mask, bbox, config, object_d)
     if best is None:
         return None
     for _ in range(steps):
@@ -122,7 +123,7 @@ def grow_measure(
         gx, gy = int(w * factor), int(h * factor)
         nx, ny = max(0, x - gx), max(0, y - gy)
         nb = [nx, ny, min(gray.shape[1] - nx, w + 2 * gx), min(gray.shape[0] - ny, h + 2 * gy)]
-        m = measure_line(gray, mask, nb, config)
+        m = measure_line(gray, mask, nb, config, object_d)
         if (
             m is None
             or m["skeleton_length_px"] <= best["skeleton_length_px"]
@@ -254,7 +255,15 @@ def main() -> int:
                 bx, by = max(0, bx), max(0, by)
                 if bw <= 5 or bh <= 5:
                     continue
-                m = grow_measure(gray_full, measure_mask, [bx, by, bw, bh], config, args.grow_steps, args.grow_factor)
+                m = grow_measure(
+                    gray_full,
+                    measure_mask,
+                    [bx, by, bw, bh],
+                    config,
+                    args.grow_steps,
+                    args.grow_factor,
+                    object_d,
+                )
                 if m is None:
                     continue
                 measured += 1

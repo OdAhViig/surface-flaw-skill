@@ -63,6 +63,18 @@ def source_kind(candidate_id: str) -> str:
     return "other"
 
 
+def channel_of(candidate: dict[str, Any]) -> str:
+    """Detection channel that produced a candidate (`line_blackhat_dark`, ...).
+
+    `candidates.json` records the real channel in `source`; fall back to the id
+    prefix for older runs that predate the field.
+    """
+    source = candidate.get("source")
+    if source:
+        return str(source)
+    return source_kind(candidate.get("candidate_id", ""))
+
+
 def bbox_ok(bbox: Any) -> bool:
     return (
         isinstance(bbox, (list, tuple))
@@ -133,6 +145,10 @@ def main() -> int:
     by_group: dict[str, dict[str, int]] = defaultdict(lambda: {"defect_views": 0, "defects": 0, "covered": 0, "missed": 0, "whole_miss_views": 0})
     by_type: dict[str, dict[str, int]] = defaultdict(lambda: {"defects": 0, "covered": 0, "missed": 0})
     by_bucket: dict[str, dict[str, int]] = defaultdict(lambda: {"defect_views": 0, "defects": 0, "covered": 0, "missed": 0, "whole_miss_views": 0})
+    # Which detection channel covers each truth point. Needed to attribute a
+    # recall change to a specific channel (contract: recall stage §5.3).
+    by_channel: dict[str, dict[str, int]] = defaultdict(lambda: {"covered_points": 0, "unique_points": 0})
+    per_view_counts: dict[str, int] = {}
 
     counts = {"views": 0, "labeled": 0, "clean": 0, "defect": 0, "unsure": 0, "unlabeled": 0, "invalid": 0}
     seen: set[tuple[str, str]] = set()
@@ -167,13 +183,15 @@ def main() -> int:
 
         counts["labeled"] += 1
         counts[label] += 1
-        if label == "unsure":
-            continue
 
         seg = segments.get((group_id, view_id), {})
         object_d = (seg.get("object") or {}).get("equivalent_diameter_px")
         bucket = d_bucket(object_d)
         cands = [c for c in candidates.get((group_id, view_id), []) if bbox_ok(c.get("bbox"))]
+        per_view_counts[f"{group_id}/{view_id}"] = len(cands)
+
+        if label == "unsure":
+            continue
 
         if label == "clean":
             if cands:
@@ -222,6 +240,11 @@ def main() -> int:
                 by_type[kind]["covered"] += 1
                 by_group[group_id]["covered"] += 1
                 by_bucket[bucket]["covered"] += 1
+                channels = sorted({channel_of(c) for c in hits})
+                for channel in channels:
+                    by_channel[channel]["covered_points"] += 1
+                if len(channels) == 1:
+                    by_channel[channels[0]]["unique_points"] += 1
             else:
                 view_missed += 1
                 nearest = min(
@@ -295,6 +318,13 @@ def main() -> int:
         "by_group": [{"group_id": k, **v} for k, v in sorted(by_group.items())],
         "by_type": [{"type": k, **v} for k, v in sorted(by_type.items())],
         "by_d_bucket": [{"bucket": k, **v} for k, v in sorted(by_bucket.items())],
+        "by_channel": [
+            {"channel": k, **v}
+            for k, v in sorted(by_channel.items(), key=lambda item: (-item[1]["covered_points"], item[0]))
+        ],
+        "per_view_counts": [
+            {"view": k, "candidate_count": v} for k, v in sorted(per_view_counts.items())
+        ],
     }
 
     out_dir = Path(args.out)
@@ -359,6 +389,27 @@ def main() -> int:
                 [[k, v["defect_views"], v["defects"], v["missed"], v["whole_miss_views"]] for k, v in sorted(by_bucket.items())],
             )
         )
+    if by_channel:
+        lines += ["", "## 按通道归因（哪个通道覆盖了真值点）", ""]
+        lines.append(
+            md_table(
+                ["通道", "覆盖缺陷点", "独占覆盖"],
+                [
+                    [k, v["covered_points"], v["unique_points"]]
+                    for k, v in sorted(
+                        by_channel.items(), key=lambda item: (-item[1]["covered_points"], item[0])
+                    )
+                ],
+            )
+        )
+    zero_views = sorted(k for k, v in per_view_counts.items() if v == 0)
+    lines += [
+        "",
+        "## 每视角候选数",
+        "",
+        f"- 有候选的视角：{len(per_view_counts) - len(zero_views)}/{len(per_view_counts)}",
+        f"- 候选为 0 的视角：{len(zero_views)}（明细见 report.json `per_view_counts`）",
+    ]
     if unlabeled:
         lines += ["", "## 未标注视角", "", "```"]
         lines += [f"{v['group_id']}/{v['view']}" for v in unlabeled]

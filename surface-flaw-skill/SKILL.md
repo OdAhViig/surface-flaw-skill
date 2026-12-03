@@ -10,8 +10,8 @@ description: >-
   finalize.
 compatibility: "Agent Skills open standard; Python 3.12+ (tested on 3.12.10); requires an image-reading host agent"
 metadata:
-  version: "0.6.2"
-  stage: "v0.6.2 BOM-tolerant JSON input; Windows interpreter and install notes"
+  version: "0.6.3"
+  stage: "v0.6.3 object-relative limits + rim-band suppression before ROI Hough"
 allowed-tools: Bash Read Write
 ---
 
@@ -429,12 +429,24 @@ reported. `unjudgeable` is not "no defect".
 
 ## Limits (v0)
 
-- Full end-to-end runs (judge + finalize) are tested on four development groups
-  (`item-p17`, `item-p27`, `item-p02`, `item-p12`) and six hold-out groups
-  (`p04`, `p08`, `p10`, `p11`, `p13`, `p16`). Inventory, segmentation, and
-  candidate generation (including auto-proposal) have been run on all 30 groups
-  (135 views, 636 candidates), but the 30-group candidate set has not been
-  judged end-to-end.
+- Full end-to-end runs (judge + finalize) have been executed on all 30 groups
+  (135 views, 636 candidates, 0 pending / 0 unjudgeable); the four development
+  groups (`item-p17`, `item-p27`, `item-p02`, `item-p12`) and six hold-out groups
+  (`p04`, `p08`, `p10`, `p11`, `p13`, `p16`) remain the smoke set.
+- Candidate geometry limits are object-relative as of v0.6.3: `line.min_area`,
+  `line.min_major_length`, `line.max_minor_length`, and `blob.min_area` shrink
+  with object scale and are capped at the absolute value, so a ~600 px part
+  behaves exactly as before while small parts stop losing every candidate. On a
+  synthetic D~143 pair the change took candidate count from 0 to 1 per group
+  (the planted 30 px scratch); the 30-group regression is pending, so
+  `scale.enabled: false` restores the old absolute limits.
+- ROI line measurement suppresses a thin band at the silhouette
+  (`line_measure.boundary_suppress`, 1% of D clamped to 4-12 px) so a part rim
+  cannot out-rank a nearby faint scratch; the mask falls back to the full ROI
+  when almost no interior is left (thin parts, small objects). On a synthetic
+  rim case the measured segment moved from the outline (216 px, 6 px outside the
+  rim) to the scratch (88 px, inside it). Set the flag to `false` to restore the
+  old ranking.
 - The known faint bright scratch on `item-p11` is still missed by the base line
   threshold alone: its tophat response fluctuates around the 99.3 percentile
   and breaks into sub-threshold fragments. A global low-threshold

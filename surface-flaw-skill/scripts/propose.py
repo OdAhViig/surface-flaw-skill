@@ -43,6 +43,28 @@ from candidates import (
 LINE_TYPES = {"scratch", "scuff", "crack"}
 BLOB_TYPES = {"chip", "missing_material", "dent", "contamination", "other", "blob"}
 
+
+def interior_mask(mask: np.ndarray, object_d: float, config: dict[str, Any]) -> np.ndarray:
+    """Mask minus a thin band at the silhouette.
+
+    ROI Hough ranks by length, and a part outline is long and perfectly
+    supported, so a faint scratch next to a rim loses to it. Suppressing the
+    outermost band leaves the scratch as the longest supported line. The band is
+    thin on purpose (1% of D, 4-12 px): defects that sit on the rim are blob-type
+    and are measured by `measure_blob`, not here.
+    """
+    cfg = config.get("line_measure") or {}
+    if not cfg.get("boundary_suppress", True):
+        return np.ones_like(mask, dtype=bool)
+    if object_d and object_d > 0:
+        band = int(round(float(cfg.get("band_ratio", 0.01)) * object_d))
+        band = max(int(cfg.get("band_min", 4)), min(int(cfg.get("band_max", 12)), band))
+    else:
+        band = int(cfg.get("band_min", 4))
+    dist = cv2.distanceTransform((mask > 0).astype(np.uint8), cv2.DIST_L2, 5)
+    return dist > float(band)
+
+
 # Blob proposals are measured by brightness-difference segmentation inside the
 # proposal ROI. Ratios are relative to the ROI area, so a component that fills
 # the whole ROI (e.g. the background) is rejected. The object mask is preferred,
@@ -95,6 +117,7 @@ def measure_line(
     mask: np.ndarray,
     bbox: list[int],
     config: dict[str, Any],
+    object_d: float = 0.0,
 ) -> dict[str, Any] | None:
     """Find the best supported line segment inside the proposal ROI.
 
@@ -112,15 +135,22 @@ def measure_line(
     if not np.any(roi_mask):
         return None
 
+    roi_interior = interior_mask(mask, object_d, config)[y0:y1, x0:x1]
+    line_mask = roi_mask & roi_interior
+    if int(line_mask.sum()) < 200:
+        # Nearly all of this ROI is rim (thin part or small object): fall back to
+        # the full mask rather than refusing to measure.
+        line_mask = roi_mask
+
     best: tuple[tuple[float, float], dict[str, Any]] | None = None
     for morph_name in ("tophat", "blackhat"):
         response = line_response(roi, config, morph_name)
-        valid = response[roi_mask]
+        valid = response[line_mask]
         if valid.size == 0:
             continue
         for pct in (98.0, 98.5, 99.0, 99.3):
             threshold = float(np.percentile(valid, pct))
-            binary = ((response > threshold) & roi_mask).astype(np.uint8) * 255
+            binary = ((response > threshold) & line_mask).astype(np.uint8) * 255
             binary = cv2.morphologyEx(binary, cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8))
             lines = cv2.HoughLinesP(
                 binary,
@@ -447,7 +477,7 @@ def main() -> int:
             continue
 
         if type_hint == "line":
-            measured = measure_line(gray, mask, bbox, config)
+            measured = measure_line(gray, mask, bbox, config, object_d)
         else:
             measured = measure_blob(gray, mask, bbox, config)
         if measured is None:

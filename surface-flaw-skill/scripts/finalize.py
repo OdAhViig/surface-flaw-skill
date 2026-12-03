@@ -37,6 +37,9 @@ DECISION_ACTIONS = {"merge", "split", "keep", "reject"}
 DEFAULT_CONFIG: dict[str, Any] = {
     "min_defect_px": 25,
     "r1": 0.05,
+    # Per-basis override. Both default to `r1`, so behaviour is unchanged unless
+    # an experiment explicitly lowers one channel (e.g. blob 3% for small chips).
+    "r1_by_basis": {"line": 0.05, "blob": 0.05},
     "min_confidence": 0.50,
     "score": {
         "anchors": [[0.0, 0.0], [0.05, 0.5], [0.15, 0.8], [0.30, 0.95], [0.50, 1.0]],
@@ -93,6 +96,7 @@ def build_defect(
     min_px = float(measure.get("min_defect_px") or measure.get("area_px") or 0)
     ratio = measure.get("size_ratio_line") if basis == "line" else measure.get("size_ratio_blob")
     confidence = float(judgment.get("confidence", 0.0))
+    r1 = float((config.get("r1_by_basis") or {}).get(basis, config["r1"]))
 
     tier_reason = "size_at_or_above_r1"
     if min_px < float(config["min_defect_px"]):
@@ -101,7 +105,7 @@ def build_defect(
     elif ratio is None:
         tier = "unjudgeable"
         tier_reason = "no_object_scale"
-    elif float(ratio) < float(config["r1"]):
+    elif float(ratio) < r1:
         tier = "below_threshold"
         tier_reason = "size_below_r1"
     elif confidence < float(config["min_confidence"]):
@@ -114,6 +118,7 @@ def build_defect(
         "area_px": measure.get("area_px"),
         "size_ratio": round(float(ratio), 5) if ratio is not None else None,
         "size_ratio_basis": "skeleton_length/D" if basis == "line" else "equivalent_diameter/D",
+        "size_ratio_min": round(r1, 5),
         "min_defect_px": measure.get("min_defect_px", measure.get("area_px")),
     }
     if basis == "line":

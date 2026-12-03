@@ -55,6 +55,29 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "blob_line_containment": 0.65,
         "blob_blob_iou": 0.50,
     },
+    # Absolute limits below are tuned for ~600 px objects. A 30 px line is 5% of
+    # a 600 px part but 22% of a 133 px part, so on small parts the same numbers
+    # keep almost nothing. Each limit is clamped down by object scale and never
+    # grows above the absolute value, so large-part behaviour is unchanged.
+    "scale": {
+        "enabled": True,
+        "line_area_ratio": 0.00017,
+        "line_area_floor": 8,
+        "line_major_ratio": 0.05,
+        "line_major_floor": 6,
+        "line_minor_ratio": 0.03,
+        "line_minor_floor": 5,
+        "blob_area_ratio": 0.0003,
+        "blob_area_floor": 6,
+    },
+    # ROI Hough support near the object silhouette is what makes a rim win over a
+    # faint scratch. Suppress a thin band around the mask before measuring lines.
+    "line_measure": {
+        "boundary_suppress": True,
+        "band_ratio": 0.01,
+        "band_min": 4,
+        "band_max": 12,
+    },
     "crop": {"margin_ratio": 0.35, "margin_min": 12, "margin_max": 80, "size": 320},
 }
 
@@ -153,6 +176,29 @@ def boundary_band(object_d: float, fallback_side: int, config: dict[str, Any]) -
     return int(np.clip(band, config["boundary_band_min"], config["boundary_band_max"]))
 
 
+def scale_area(
+    absolute: float, ratio_key: str, floor_key: str, object_d: float, config: dict[str, Any]
+) -> float:
+    """Object-relative area limit, capped at the absolute (large-object) value."""
+    scale = config.get("scale") or {}
+    if not scale.get("enabled", False) or object_d <= 0:
+        return float(absolute)
+    return float(
+        max(float(scale[floor_key]), min(float(absolute), float(scale[ratio_key]) * object_d**2))
+    )
+
+
+def scale_length(
+    absolute: float, ratio_key: str, floor_key: str, object_d: float, config: dict[str, Any]
+) -> float:
+    """Object-relative length limit, capped at the absolute (large-object) value."""
+    scale = config.get("scale") or {}
+    if not scale.get("enabled", False) or object_d <= 0:
+        return float(absolute)
+    value = float(scale[ratio_key]) * object_d
+    return float(max(float(scale[floor_key]), min(float(absolute), value)))
+
+
 LINE_MORPHS = {
     "blackhat": (cv2.MORPH_BLACKHAT, "dark"),
     "tophat": (cv2.MORPH_TOPHAT, "bright"),
@@ -180,11 +226,21 @@ def line_channel_candidates(
     mask_angle_deg: float,
     config: dict[str, Any],
     morph_name: str,
+    object_d: float = 0.0,
 ) -> list[dict[str, Any]]:
     """One line polarity channel. The threshold is per-channel so a strong
     blackhat response cannot raise the bar above a weak tophat scratch."""
     _, polarity = LINE_MORPHS[morph_name]
     cfg = config["line"]
+    line_min_area = scale_area(
+        cfg["min_area"], "line_area_ratio", "line_area_floor", object_d, config
+    )
+    line_min_major = scale_length(
+        cfg["min_major_length"], "line_major_ratio", "line_major_floor", object_d, config
+    )
+    line_max_minor = scale_length(
+        cfg["max_minor_length"], "line_minor_ratio", "line_minor_floor", object_d, config
+    )
     response = line_response(gray, config, morph_name)
     valid = response[erode_mask]
     if valid.size == 0:
@@ -194,9 +250,9 @@ def line_channel_candidates(
     labels = label(binary, connectivity=2)
     out: list[dict[str, Any]] = []
     for prop in regionprops(labels):
-        if prop.area < cfg["min_area"] or prop.axis_major_length < cfg["min_major_length"]:
+        if prop.area < line_min_area or prop.axis_major_length < line_min_major:
             continue
-        if prop.axis_minor_length > cfg["max_minor_length"]:
+        if prop.axis_minor_length > line_max_minor:
             continue
         if prop.eccentricity < cfg["min_eccentricity"]:
             continue
@@ -236,6 +292,7 @@ def line_candidates(
     offset: tuple[int, int],
     mask_angle_deg: float,
     config: dict[str, Any],
+    object_d: float = 0.0,
 ) -> list[dict[str, Any]]:
     """Run every configured line morphology and return the union.
 
@@ -249,16 +306,23 @@ def line_candidates(
             raise ValueError(f"unknown line morphology: {morph_name}")
         out.extend(
             line_channel_candidates(
-                gray, erode_mask, offset, mask_angle_deg, config, morph_name
+                gray, erode_mask, offset, mask_angle_deg, config, morph_name, object_d
             )
         )
     return out
 
 
 def blob_candidates(
-    gray: np.ndarray, erode_mask: np.ndarray, offset: tuple[int, int], config: dict[str, Any]
+    gray: np.ndarray,
+    erode_mask: np.ndarray,
+    offset: tuple[int, int],
+    config: dict[str, Any],
+    object_d: float = 0.0,
 ) -> list[dict[str, Any]]:
     cfg = config["blob"]
+    blob_min_area = scale_area(
+        cfg["min_area"], "blob_area_ratio", "blob_area_floor", object_d, config
+    )
     out: list[dict[str, Any]] = []
     for kind, morph, polarity in (
         ("tophat", cv2.MORPH_TOPHAT, "bright"),
@@ -275,7 +339,7 @@ def blob_candidates(
         binary = (response > threshold) & erode_mask
         labels = label(binary, connectivity=2)
         for prop in regionprops(labels):
-            if prop.area < cfg["min_area"] or prop.area > cfg["max_area"]:
+            if prop.area < blob_min_area or prop.area > cfg["max_area"]:
                 continue
             if prop.solidity < cfg["min_solidity"]:
                 continue
@@ -588,8 +652,8 @@ def main() -> int:
                 continue
             gray = cv2.cvtColor(roi, cv2.COLOR_BGR2GRAY)
             mask_angle_deg = mask_pca_angle(m)
-            lines = line_candidates(gray, erode_mask, (x0, y0), mask_angle_deg, config)
-            blobs = blob_candidates(gray, erode_mask, (x0, y0), config)
+            lines = line_candidates(gray, erode_mask, (x0, y0), mask_angle_deg, config, object_d)
+            blobs = blob_candidates(gray, erode_mask, (x0, y0), config, object_d)
             candidates = dedup(lines + blobs, config)
             candidates.sort(key=lambda c: (c["source"].split("_")[0], -c["score"]))
 
