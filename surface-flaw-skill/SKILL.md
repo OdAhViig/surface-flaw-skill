@@ -430,7 +430,9 @@ reported. `unjudgeable` is not "no defect".
 ## Limits (v0)
 
 - Full end-to-end runs (judge + finalize) have been executed on all 30 groups
-  (135 views, 636 candidates, 0 pending / 0 unjudgeable); the four development
+  (135 views; 636 candidates at the time, 0 pending / 0 unjudgeable). The shipped
+  v0.7.0 defaults produce 662 candidates on the same set; those are not judged
+  yet. The four development
   groups (`item-p17`, `item-p27`, `item-p02`, `item-p12`) and six hold-out groups
   (`p04`, `p08`, `p10`, `p11`, `p13`, `p16`) remain the smoke set.
 - Line thresholds were retuned for dense scratches in v0.7.0
