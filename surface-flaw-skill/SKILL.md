@@ -444,6 +444,11 @@ reported. `unjudgeable` is not "no defect".
   Caveat: the 636 stage-9 judgments cannot be reused (candidate ids renumber), so
   the tier-level regression is pending; a fresh run needs the host to judge 662
   candidates.
+- Boundary-band admission (`line.apply_full_mask`) is **off**: on 3 plate groups it
+  appeared to add 23 truth points, but 16 came from components whose bbox was
+  0.34-1.08 D^2 (a "line" spanning the whole plate), and with sane size caps the
+  honest gain was +5 points for +111 candidates. A stricter band-own threshold
+  (99.5/99.8/99.0/98.5) gained zero points. The flag stays for reproducibility.
 - Candidate geometry limits can be made object-relative (`scale.enabled`, **off by
   default** as of v0.6.3): `line.min_area`, `line.min_major_length`,
   `line.max_minor_length`, and `blob.min_area` shrink with object scale and are

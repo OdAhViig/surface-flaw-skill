@@ -44,6 +44,15 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "min_major_length": 30,
         "max_minor_length": 12,
         "min_eccentricity": 0.85,
+        # Boundary-band admission, measured and rejected on the 30 groups: with
+        # `apply_full_mask` the 3 plate groups gained 23 truth points but 16 of
+        # the 26 gains came from components whose bbox was 0.34-1.08 D^2 (a
+        # 1500-1750 px "line" spanning the plate), i.e. the metric gain was an
+        # artifact. With sane geometry caps (len <= 0.5 D, area <= 0.15 D^2) the
+        # honest gain collapses to ~5 points for +111 candidates. Left off; the
+        # flag exists so the experiment can be repeated without re-editing code.
+        "apply_full_mask": False,
+        "band_threshold_percentile": None,
     },
     "blob": {
         "kernel_sizes": [11, 19, 29, 39],
@@ -239,6 +248,7 @@ def line_channel_candidates(
     config: dict[str, Any],
     morph_name: str,
     object_d: float = 0.0,
+    apply_mask: np.ndarray | None = None,
 ) -> list[dict[str, Any]]:
     """One line polarity channel. The threshold is per-channel so a strong
     blackhat response cannot raise the bar above a weak tophat scratch."""
@@ -258,7 +268,25 @@ def line_channel_candidates(
     if valid.size == 0:
         return []
     threshold = float(np.percentile(valid, cfg["threshold_percentile"]))
-    binary = (response > threshold) & erode_mask
+    # The boundary band is excluded from thresholding because rolled edges would
+    # inflate the percentile. With `apply_full_mask`, band pixels can still become
+    # candidates: `band_threshold_percentile: null` reuses the interior threshold
+    # (lenient; measured to add many rim candidates for +23 plate points), a
+    # number uses a stricter threshold computed from the band itself (no points
+    # gained in the pilot, so it is not the default).
+    if cfg.get("apply_full_mask") and apply_mask is not None:
+        band = apply_mask & ~erode_mask
+        band_pct = cfg.get("band_threshold_percentile")
+        if band_pct is None:
+            band_threshold = threshold
+        else:
+            band_valid = response[band]
+            band_threshold = (
+                float(np.percentile(band_valid, float(band_pct))) if band_valid.size else np.inf
+            )
+        binary = ((response > threshold) & erode_mask) | ((response > band_threshold) & band)
+    else:
+        binary = (response > threshold) & erode_mask
     labels = label(binary, connectivity=2)
     out: list[dict[str, Any]] = []
     for prop in regionprops(labels):
@@ -305,6 +333,7 @@ def line_candidates(
     mask_angle_deg: float,
     config: dict[str, Any],
     object_d: float = 0.0,
+    apply_mask: np.ndarray | None = None,
 ) -> list[dict[str, Any]]:
     """Run every configured line morphology and return the union.
 
@@ -318,7 +347,7 @@ def line_candidates(
             raise ValueError(f"unknown line morphology: {morph_name}")
         out.extend(
             line_channel_candidates(
-                gray, erode_mask, offset, mask_angle_deg, config, morph_name, object_d
+                gray, erode_mask, offset, mask_angle_deg, config, morph_name, object_d, apply_mask
             )
         )
     return out
@@ -664,7 +693,7 @@ def main() -> int:
                 continue
             gray = cv2.cvtColor(roi, cv2.COLOR_BGR2GRAY)
             mask_angle_deg = mask_pca_angle(m)
-            lines = line_candidates(gray, erode_mask, (x0, y0), mask_angle_deg, config, object_d)
+            lines = line_candidates(gray, erode_mask, (x0, y0), mask_angle_deg, config, object_d, mroi)
             blobs = blob_candidates(gray, erode_mask, (x0, y0), config, object_d)
             candidates = dedup(lines + blobs, config)
             candidates.sort(key=lambda c: (c["source"].split("_")[0], -c["score"]))
