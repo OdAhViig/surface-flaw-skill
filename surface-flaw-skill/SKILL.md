@@ -4,13 +4,14 @@ description: >-
   Inspect multi-view product photos (item-pXX folders) for linear scratches and
   local surface defects, and produce a quantified per-group report. Use when the
   task asks to find scratches, dents, chips, or other surface flaws, or to
-  evaluate a folder of product images. Deterministic CV proposes candidates; the
-  host agent judges crops and may flag a missed defect with a rough box; scripts
-  measure, merge, and finalize.
+  evaluate a folder of product images. Deterministic CV proposes candidates,
+  including script auto-proposals for faint lines; the host agent judges crops
+  and may flag a missed defect with a rough box; scripts measure, merge, and
+  finalize.
 compatibility: "Agent Skills open standard; Python 3.12+ (tested on 3.12.10); requires an image-reading host agent"
 metadata:
-  version: "0.4.0"
-  stage: "v0.4 agent proposals for missed low-contrast defects"
+  version: "0.6.0"
+  stage: "v0.6 script auto-proposals on by default for D >= 200"
 allowed-tools: Bash, Read, Write
 ---
 
@@ -82,16 +83,18 @@ passing probe.
 python3 surface-flaw-skill/scripts/pipeline.py --input images --out runs
 ```
 
-Optional: `--groups item-p17,item-p27` to limit the run. The pipeline writes:
+Optional: `--groups item-p17,item-p27` to limit the run. Script auto-proposals
+(step 1b) run by default; pass `--no-auto` to skip them. The pipeline writes:
 
 - `runs/inventory.json` — groups, views, resolution, quality flags.
 - `runs/segment/` — object masks, overlays, per-view QA.
 - `runs/candidates/` — `candidates.json`, `questions.json`, per-view sheets,
-  and candidate crops.
+  `auto_report.json`, and candidate crops.
 
 The stages are deterministic and offline. If a mask fails, the view is marked
 `fail` and the candidate stage either skips it or marks it; it is never treated
-as "no defect".
+as "no defect". If `--no-auto` is used, say so in the report: the `-aN`
+recall channel was not run.
 
 Candidate and mask details:
 
@@ -107,6 +110,41 @@ Candidate and mask details:
   not a claim that every part belongs to the object.
 - Faint bright scratches can still fall below the line threshold (see Limits).
 
+### 1b. Script auto-proposals (default)
+
+The default threshold misses some low-contrast lines. Step 1 runs this stage
+automatically for every view with object `D >= 200 px`; it scans the object
+surface with a local z-score of the same line response and adds measured `-aN`
+candidates. It does not call a model and keeps every `-cN` candidate and
+judgment unchanged. To re-run it on an existing candidate output, or to apply it
+after `--no-auto`:
+
+```bash
+python3 surface-flaw-skill/scripts/auto_propose.py \
+  --input images --segment runs/segment \
+  --candidates runs/candidates/candidates.json --out runs/candidates
+```
+
+The script takes up to 10 local-maximum seed ROIs per view, measures each seed
+with the ROI Hough used by `propose.py`, and rejects seeds whose line is too
+short, too long, or already covered. Defaults: a distance-transform boundary
+band guards the object rim; measured lines must be 10%–90% of the object
+diameter `D`; views with `D < 200 px` are skipped (`--min-d`) because pins and
+part edges dominate. Views with `D < 350 px` use a smaller window and lower
+threshold (`--small-z-window 51`, `--small-sigma 4`, `--small-z-threshold 1.5`);
+larger views use `101 / 8 / 2.0`. Edited view sheets are regenerated, and
+`auto_report.json` records seeds, measurements, and additions per view.
+Re-running is idempotent (overlap dedup at 0.50).
+
+There is no per-sample "does this item need the extra stage" decision: every
+view with `D >= 200 px` is scanned, and the host agent filters the additions.
+On the 30-group regression, this recovered both known faint defects: all five
+`p11` views and `p04` view-03. It also adds part edges, molded text, pins, and
+highlights as false positives, especially on clean molded parts; judge `-aN`
+candidates exactly like `-cN` candidates. Because the stage is on by default,
+the default candidate set is larger than in v0.5; this is expected, not a
+regression. See Limits for the measured cost.
+
 ### 2. Judge candidates
 
 Read `runs/candidates/questions.json`. It lists every candidate with:
@@ -118,8 +156,9 @@ Read `runs/candidates/questions.json`. It lists every candidate with:
 Read each view sheet: the top is the full object with the mask overlay, and the
 numbered tiles are candidate crops. Judge each candidate from the crop, using the
 context only to orient yourself. `type_hint` is a CV hint, not the answer;
-`source` says which detector fired (`line_blackhat_dark`, `line_tophat_bright`,
-`blob_*`), not whether it is a defect.
+`source` says which stage produced the candidate (`line_blackhat_dark`,
+`line_tophat_bright`, `blob_*`, `agent_proposal`, `auto_proposal`), not whether
+it is a defect.
 
 Write `runs/candidates/judgments.json`:
 
@@ -334,7 +373,9 @@ Each group report contains:
 - `pending[]`: unanswered candidates, only with `--allow-missing`.
 - `candidates.json` provenance: base candidates use `source: line_*` or
   `blob_*`; agent proposals use `source: agent_proposal`, `provenance: agent`,
-  and `measure_status: roi_hough | box_only`. Proposal ids end in `-pN`.
+  and `measure_status: roi_hough | box_only`, with ids ending in `-pN`; script
+  auto-proposals use `source: auto_proposal`, `provenance: script`,
+  `measure_status: roi_hough`, and ids ending in `-aN`.
 - `summary`: counts of `confirmed`, `below_threshold`, `unjudgeable`,
   `pending_confirmation`, rejected, and pending; `unjudgeable_views` with
   reasons.
@@ -369,24 +410,32 @@ reported. `unjudgeable` is not "no defect".
 - Tested on four development groups (`item-p17`, `item-p27`, `item-p02`,
   `item-p12`) and six hold-out groups (`p04`, `p08`, `p10`, `p11`, `p13`,
   `p16`), not all 30.
-- The known faint bright scratch on `item-p11` is still missed by the default
-  line threshold: its tophat response fluctuates around the 99.3 percentile and
-  breaks into sub-threshold fragments. A global low-threshold fragment-linking
-  channel was implemented and rejected: pairwise linking recovered at most 1/5
-  views, while tile-adaptive/Hough variants added 40–63 candidates per view on
-  `p17`/`p27`. The shipped path is an agent-proposed ROI plus script-side Hough;
-  it recovered 5/5 `p11` views (size ratios 0.145–0.207). It also measured a
-  line proposal on `p04`, but a blob proposal on `p10` stays `box_only`. Treat a
-  clean report on similar low-contrast glossy parts as "no candidate found", not
-  proof of no defect.
-- The proposal path is not an independent detector: it depends on the host agent
-  noticing the defect in the original view. A proposal already covered by a
-  candidate is skipped; a `box_only` proposal has no measured area and is
-  `unjudgeable`. The rough box is trusted for localization, so a box on the wrong
-  feature can yield a real but irrelevant line; judge the crop. Only line
-  proposals are measured: blob proposals stay `box_only`. Hough returns the
-  longest supported segment, not the full collinear line, so a fragmented
-  scratch can be under-measured (`p04`: ~87.9 px measured for a ~180 px line).
+- The known faint bright scratch on `item-p11` is still missed by the base line
+  threshold alone: its tophat response fluctuates around the 99.3 percentile
+  and breaks into sub-threshold fragments. A global low-threshold
+  fragment-linking channel was implemented and rejected: pairwise linking
+  recovered at most 1/5 views, while tile-adaptive/Hough variants added 40–63
+  candidates per view on `p17`/`p27`. Two narrower paths are shipped: an
+  agent-proposed ROI plus script-side Hough (step 2b), and the script
+  auto-proposal (step 1b), now on by default. Both recovered 5/5 `p11` views;
+  the auto path measured 82.8–161.0 px (size ratios 0.103–0.211) and also
+  recovered `p04` view-03. The auto path is not free: on 30 groups it added 128
+  candidates (+25.2% over 508), mostly molded text, part edges, and highlights
+  on clean parts, so the default run needs those additions judged too. `p16`
+  and other objects with `D < 200 px` are skipped because their auto candidates
+  were pins; on those views a clean report still means "no candidate found",
+  not proof of no defect. A blob proposal on `p10` stays `box_only`.
+- Neither proposal path is a detector. Step 2b depends on the host agent
+  noticing the defect in the original view; step 1b finds line-like seeds with
+  no semantics and therefore emits part edges, pins, and molded text as well as
+  scratches. Both only localize; the crop must be judged. A proposal already
+  covered by a candidate is skipped; a `box_only` proposal has no measured area
+  and is `unjudgeable`. The rough box is trusted for localization, so a box on
+  the wrong feature can yield a real but irrelevant line. Only line proposals
+  are measured: blob proposals stay `box_only`. Hough returns the longest
+  supported segment, not the full collinear line, so a fragmented scratch can be
+  under-measured (`p11` view-02: 82.8 px) while a neighboring segment can be
+  over-measured (`p04`: 155.6 px auto vs 87.9 px agent proposal).
 - Mask merging improves multi-part objects (e.g. `p16` `D` +0.8% to +6.0% on
   three views) but does not necessarily unlock more candidates on very small
   parts; the boundary band still erodes pins and thin appendages.
@@ -407,10 +456,11 @@ reported. `unjudgeable` is not "no defect".
 surface-flaw-skill/
 ├── SKILL.md
 └── scripts/
-    ├── pipeline.py      # inventory -> segment -> candidates
+    ├── pipeline.py      # inventory -> segment -> candidates -> auto proposals
     ├── inventory.py     # manifest and quality flags
     ├── segment.py       # object mask and mask QA
     ├── candidates.py    # line/blob candidates, crops, sheets, questions
+    ├── auto_propose.py  # script-side local-z seeds + ROI measurement, merge -aN
     ├── propose.py       # measure agent-proposed ROIs, merge -pN candidates
     ├── probe.py         # host image-reading handshake
     └── finalize.py      # judgments -> tiers, cross-view proposals, reports,

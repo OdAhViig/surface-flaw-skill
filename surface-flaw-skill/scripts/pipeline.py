@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Run the deterministic CV stages: inventory -> segment -> candidates.
+"""Run the deterministic CV stages: inventory -> segment -> candidates -> auto proposals.
 
-The host agent still has to pass the image probe, read the contact sheets,
-write judgments.json, and run finalize.py. This script only removes command
-drift from the first three stages.
+Script auto-proposals are on by default for views with object D >= 200; pass
+--no-auto to skip them. The host agent still has to pass the image probe, read
+the contact sheets, write judgments.json, and run finalize.py.
 """
 from __future__ import annotations
 
@@ -20,17 +20,22 @@ def run(script: Path, args: list[str]) -> int:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Run inventory, segmentation, and candidate generation.")
+    parser = argparse.ArgumentParser(description="Run inventory, segmentation, candidate generation, and script auto-proposals.")
     parser.add_argument("--input", default="images", help="root directory containing item-pXX folders")
     parser.add_argument("--out", default="runs", help="output root")
     parser.add_argument("--groups", default=None, help="comma-separated group ids")
     parser.add_argument("--inventory-config", default=None)
     parser.add_argument("--segment-config", default=None)
     parser.add_argument("--candidates-config", default=None)
+    parser.add_argument("--auto", dest="auto", action="store_true", default=True,
+                        help="run script auto-proposals after candidates (default)")
+    parser.add_argument("--no-auto", dest="auto", action="store_false",
+                        help="skip script auto-proposals")
     args = parser.parse_args()
 
     script_dir = Path(__file__).resolve().parent
     out_root = Path(args.out).expanduser().resolve()
+    candidates_dir = out_root / "candidates"
     groups = ["--groups", args.groups] if args.groups else []
 
     steps = [
@@ -58,18 +63,37 @@ def main() -> int:
             + (["--config", args.candidates_config] if args.candidates_config else []),
         ),
     ]
+    if args.auto:
+        steps.append(
+            (
+                script_dir / "auto_propose.py",
+                [
+                    "--input",
+                    args.input,
+                    "--segment",
+                    str(out_root / "segment"),
+                    "--candidates",
+                    str(candidates_dir / "candidates.json"),
+                    "--out",
+                    str(candidates_dir),
+                    *groups,
+                ]
+                + (["--config", args.candidates_config] if args.candidates_config else []),
+            )
+        )
     for script, step_args in steps:
         code = run(script, step_args)
         if code != 0:
             print(f"error: {script.name} failed with exit code {code}", file=sys.stderr)
             return code
 
-    candidates_dir = out_root / "candidates"
-    print("\nCV stages complete. Next:")
+    print("\nCV stages complete (auto proposals on by default; use --no-auto to skip). Next:")
     print(f"1. Image probe: python3 {script_dir / 'probe.py'} generate --out {out_root / 'probe'}")
     print("2. Read the probe image, write answer.json, then:")
     print(f"   python3 {script_dir / 'probe.py'} check --out {out_root / 'probe'}")
     print(f"3. Read {candidates_dir / 'questions.json'} and the view sheets; write judgments.json.")
+    if args.auto:
+        print(f"   Auto-proposal report: {candidates_dir / 'auto_report.json'} (judge -aN like -cN).")
     print("4. Finalize:")
     print(
         f"   python3 {script_dir / 'finalize.py'} --input {args.input} "
