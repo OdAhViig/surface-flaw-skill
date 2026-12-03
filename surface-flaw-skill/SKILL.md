@@ -5,11 +5,12 @@ description: >-
   local surface defects, and produce a quantified per-group report. Use when the
   task asks to find scratches, dents, chips, or other surface flaws, or to
   evaluate a folder of product images. Deterministic CV proposes candidates; the
-  host agent judges crops; scripts measure and finalize.
+  host agent judges crops and may flag a missed defect with a rough box; scripts
+  measure, merge, and finalize.
 compatibility: "Agent Skills open standard; Python 3.12+ (tested on 3.12.10); requires an image-reading host agent"
 metadata:
-  version: "0.3.0"
-  stage: "v0.3 dual-polarity candidates, merged masks, judged-only cross-view"
+  version: "0.4.0"
+  stage: "v0.4 agent proposals for missed low-contrast defects"
 allowed-tools: Bash, Read, Write
 ---
 
@@ -24,6 +25,12 @@ The Skill does not decide semantics by itself. A deterministic CV stage proposes
 candidate regions, the host agent looks at the crops and rejects reflections,
 edges, seams, and texture, and the scripts measure the accepted candidates. It
 never calls a network service.
+
+The host agent is not only an adjudicator. If a defect is visible in an original
+view but no candidate box covers it, the agent writes a rough box for it;
+`propose.py` measures that ROI and appends a candidate marked
+`source: agent_proposal`. The agent supplies only the rough location; the
+quantitative measurement stays script-side.
 
 Script-first is conditional: a step stays in scripts only when its measured
 accuracy, stability, and runtime are good enough. When they are not, the host
@@ -151,6 +158,48 @@ Rules:
 - `confidence` is 0–1. If the crop is ambiguous, lower it; do not guess high.
 - Judge the object, not the background. Reflections, machined seams, mold lines,
   and the object outline are not defects.
+
+### 2b. Propose a missed defect (optional)
+
+Read the original view images (`images/item-pXX/view-YY.png`), not only the
+candidate crops. If a defect is clearly visible and no candidate box covers it,
+write `runs/candidates/agent_proposals.json`:
+
+```json
+{
+  "proposals": [
+    {
+      "group_id": "item-p11",
+      "view": "view-01",
+      "bbox": [1007, 795, 76, 149],
+      "type_hint": "line",
+      "evidence": "diagonal scratch on the top surface"
+    }
+  ]
+}
+```
+
+`bbox` is `[x, y, w, h]` in **original-image pixels**, not display or resized
+coordinates. `type_hint` is `line` for scratches, scuffs, and cracks, and `blob`
+for dents, chips, and missing material. Then merge and measure:
+
+```bash
+python3 surface-flaw-skill/scripts/propose.py \
+  --input images --segment runs/segment \
+  --candidates runs/candidates/candidates.json \
+  --proposals runs/candidates/agent_proposals.json \
+  --out runs/candidates
+```
+
+The script appends `-pN` candidates, rebuilds `questions.json` and the affected
+sheets, and leaves existing `-cN` ids and judgments untouched. A measured line
+uses `measure_status: roi_hough`; if no supported line is found, the candidate is
+`box_only`, has no measured area, and becomes `unjudgeable` under the tier rules.
+Re-running the command is idempotent: a proposal already covered by a candidate
+is skipped.
+
+Judge every new `-pN` candidate exactly like a `-cN` candidate. A proposal is a
+localization hint, not a defect decision.
 
 ### 3. Finalize
 
@@ -283,6 +332,9 @@ Each group report contains:
   `cluster_id`; `keep` decisions add `pending_confirmation: true`.
 - `rejected[]`: candidates judged non-defects, with reason and confidence.
 - `pending[]`: unanswered candidates, only with `--allow-missing`.
+- `candidates.json` provenance: base candidates use `source: line_*` or
+  `blob_*`; agent proposals use `source: agent_proposal`, `provenance: agent`,
+  and `measure_status: roi_hough | box_only`. Proposal ids end in `-pN`.
 - `summary`: counts of `confirmed`, `below_threshold`, `unjudgeable`,
   `pending_confirmation`, rejected, and pending; `unjudgeable_views` with
   reasons.
@@ -319,10 +371,22 @@ reported. `unjudgeable` is not "no defect".
   `p16`), not all 30.
 - The known faint bright scratch on `item-p11` is still missed by the default
   line threshold: its tophat response fluctuates around the 99.3 percentile and
-  breaks into sub-threshold fragments. A local-contrast (DoG) experiment
-  recovered it in `view-01` but produced 17–37 extra components per view across
-  views, so it is not enabled. Treat a clean report on similar low-contrast
-  glossy parts as "no candidate found", not proof of no defect.
+  breaks into sub-threshold fragments. A global low-threshold fragment-linking
+  channel was implemented and rejected: pairwise linking recovered at most 1/5
+  views, while tile-adaptive/Hough variants added 40–63 candidates per view on
+  `p17`/`p27`. The shipped path is an agent-proposed ROI plus script-side Hough;
+  it recovered 5/5 `p11` views (size ratios 0.145–0.207). It also measured a
+  line proposal on `p04`, but a blob proposal on `p10` stays `box_only`. Treat a
+  clean report on similar low-contrast glossy parts as "no candidate found", not
+  proof of no defect.
+- The proposal path is not an independent detector: it depends on the host agent
+  noticing the defect in the original view. A proposal already covered by a
+  candidate is skipped; a `box_only` proposal has no measured area and is
+  `unjudgeable`. The rough box is trusted for localization, so a box on the wrong
+  feature can yield a real but irrelevant line; judge the crop. Only line
+  proposals are measured: blob proposals stay `box_only`. Hough returns the
+  longest supported segment, not the full collinear line, so a fragmented
+  scratch can be under-measured (`p04`: ~87.9 px measured for a ~180 px line).
 - Mask merging improves multi-part objects (e.g. `p16` `D` +0.8% to +6.0% on
   three views) but does not necessarily unlock more candidates on very small
   parts; the boundary band still erodes pins and thin appendages.
@@ -347,6 +411,7 @@ surface-flaw-skill/
     ├── inventory.py     # manifest and quality flags
     ├── segment.py       # object mask and mask QA
     ├── candidates.py    # line/blob candidates, crops, sheets, questions
+    ├── propose.py       # measure agent-proposed ROIs, merge -pN candidates
     ├── probe.py         # host image-reading handshake
     └── finalize.py      # judgments -> tiers, cross-view proposals, reports,
                          # annotations, reference score

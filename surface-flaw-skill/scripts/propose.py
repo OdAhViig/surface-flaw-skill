@@ -1,0 +1,418 @@
+#!/usr/bin/env python3
+"""Merge host-agent proposals into an existing candidate run.
+
+The deterministic stages can miss low-contrast defects. The host agent scans the
+original views and writes a rough box for every defect that has no candidate.
+This script measures each proposal inside its ROI (line morphology + Hough) and
+appends a candidate with `source: agent_proposal` and `provenance: agent`.
+Base candidate ids are preserved; proposals use a -pN suffix, so judgments
+already written for base candidates stay valid.
+
+Usage:
+  python3 surface-flaw-skill/scripts/propose.py \
+    --input images --segment runs/segment \
+    --candidates runs/candidates/candidates.json \
+    --proposals runs/candidates/agent_proposals.json \
+    --out runs/candidates
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+import cv2
+import numpy as np
+
+from candidates import (
+    DEFAULT_CONFIG,
+    LINE_MORPHS,
+    build_questions,
+    crop_candidate,
+    iou,
+    line_response,
+    load_image,
+    make_sheet,
+)
+
+LINE_TYPES = {"scratch", "scuff", "crack"}
+BLOB_TYPES = {"chip", "missing_material", "dent", "contamination", "other", "blob"}
+
+
+def load_json(path: Path) -> Any:
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def normalize_type(value: str | None) -> str:
+    value = (value or "line").strip().lower().replace("-", "_")
+    if value in LINE_TYPES or value == "line":
+        return "line"
+    if value in BLOB_TYPES:
+        return "blob"
+    raise ValueError(f"unsupported type_hint: {value!r}")
+
+
+def _corridor(binary: np.ndarray, resp: np.ndarray, p: tuple[float, float], q: tuple[float, float]):
+    length = math.hypot(q[0] - p[0], q[1] - p[1])
+    angle = math.atan2(q[1] - p[1], q[0] - p[0])
+    nx, ny = -math.sin(angle), math.cos(angle)
+    count = 0
+    score = 0.0
+    steps = max(2, int(length))
+    for t in np.linspace(0.0, 1.0, steps):
+        cx = p[0] + (q[0] - p[0]) * t
+        cy = p[1] + (q[1] - p[1]) * t
+        for off in (-2, -1, 0, 1, 2):
+            xx = int(round(cx + nx * off))
+            yy = int(round(cy + ny * off))
+            if 0 <= yy < binary.shape[0] and 0 <= xx < binary.shape[1]:
+                if binary[yy, xx]:
+                    count += 1
+                score = max(score, float(resp[yy, xx]))
+    return count, score, length, math.degrees(angle) % 180.0
+
+
+def measure_line(
+    gray: np.ndarray,
+    mask: np.ndarray,
+    bbox: list[int],
+    config: dict[str, Any],
+) -> dict[str, Any] | None:
+    """Find the best supported line segment inside the proposal ROI.
+
+    Returns measured geometry in original-image coordinates, or None when the
+    ROI has no supported line (the caller then emits a box-only candidate).
+    """
+    x, y, w, h = bbox
+    pad = max(20, int(round(0.25 * max(w, h))))
+    x0 = max(0, x - pad)
+    y0 = max(0, y - pad)
+    x1 = min(gray.shape[1], x + w + pad)
+    y1 = min(gray.shape[0], y + h + pad)
+    roi = gray[y0:y1, x0:x1]
+    roi_mask = mask[y0:y1, x0:x1] > 0
+    if not np.any(roi_mask):
+        return None
+
+    best: tuple[tuple[float, float], dict[str, Any]] | None = None
+    for morph_name in ("tophat", "blackhat"):
+        response = line_response(roi, config, morph_name)
+        valid = response[roi_mask]
+        if valid.size == 0:
+            continue
+        for pct in (98.0, 98.5, 99.0, 99.3):
+            threshold = float(np.percentile(valid, pct))
+            binary = ((response > threshold) & roi_mask).astype(np.uint8) * 255
+            binary = cv2.morphologyEx(binary, cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8))
+            lines = cv2.HoughLinesP(
+                binary,
+                1,
+                np.pi / 180.0,
+                threshold=8,
+                minLineLength=25,
+                maxLineGap=45,
+            )
+            if lines is None:
+                continue
+            for line in lines[:, 0]:
+                p = (float(line[0]), float(line[1]))
+                q = (float(line[2]), float(line[3]))
+                length = math.hypot(q[0] - p[0], q[1] - p[1])
+                if length < 25:
+                    continue
+                n = 30
+                xs = np.linspace(p[0], q[0], n)
+                ys = np.linspace(p[1], q[1], n)
+                support = float(
+                    (
+                        binary[
+                            np.clip(ys.astype(int), 0, binary.shape[0] - 1),
+                            np.clip(xs.astype(int), 0, binary.shape[1] - 1),
+                        ]
+                        > 0
+                    ).mean()
+                )
+                if support < 0.25:
+                    continue
+                area, score, length, angle = _corridor(binary, response, p, q)
+                width = area / max(length, 1.0)
+                if width > 6.0 or area == 0:
+                    continue
+                mx = (p[0] + q[0]) / 2.0 + x0
+                my = (p[1] + q[1]) / 2.0 + y0
+                # Prefer a segment whose midpoint is inside the agent's box, but
+                # keep a supported segment in the margin as a fallback. Support
+                # is already gated above; ranking by length*support favors short
+                # solid edges (rims, seams) over a long fragmented scratch.
+                inside = x <= mx <= x + w and y <= my <= y + h
+                rank = (1.0 if inside else 0.0, length)
+                sx0 = int(max(0, min(p[0], q[0]) + x0)) - 6
+                sy0 = int(max(0, min(p[1], q[1]) + y0)) - 6
+                sx1 = int(min(gray.shape[1], max(p[0], q[0]) + x0)) + 6
+                sy1 = int(min(gray.shape[0], max(p[1], q[1]) + y0)) + 6
+                sx0, sy0 = max(0, sx0), max(0, sy0)
+                candidate = {
+                    "bbox": [sx0, sy0, sx1 - sx0, sy1 - sy0],
+                    "polarity": LINE_MORPHS[morph_name][1],
+                    "source": "agent_proposal",
+                    "score": round(score, 4),
+                    "area_px": int(area),
+                    "skeleton_length_px": round(length, 1),
+                    "width_px": round(width, 2),
+                    "equivalent_diameter_px": round(math.sqrt(4.0 * area / math.pi), 2),
+                    "angle_abs_deg": round(angle, 1),
+                    "type_hint": "line",
+                    "measure_status": "roi_hough",
+                }
+                if best is None or rank > best[0]:
+                    best = (rank, candidate)
+    return best[1] if best else None
+
+
+def box_only(bbox: list[int], type_hint: str) -> dict[str, Any]:
+    x, y, w, h = bbox
+    length = float(max(w, h))
+    return {
+        "bbox": [x, y, w, h],
+        "polarity": None,
+        "source": "agent_proposal",
+        "score": 0.0,
+        "area_px": 0,
+        "skeleton_length_px": round(length, 1),
+        "width_px": 0.0,
+        "equivalent_diameter_px": 0.0,
+        "angle_abs_deg": None,
+        "type_hint": type_hint,
+        "measure_status": "box_only",
+    }
+
+
+def add_measure(candidate: dict[str, Any], object_d: float) -> None:
+    length = float(candidate["skeleton_length_px"])
+    area = int(candidate["area_px"])
+    ed = float(candidate["equivalent_diameter_px"])
+    candidate["measure"] = {
+        "area_px": area,
+        "skeleton_length_px": round(length, 1),
+        "width_px": round(float(candidate["width_px"]), 2),
+        "equivalent_diameter_px": round(ed, 2),
+        "size_ratio_line": round(length / object_d, 5) if object_d else None,
+        "size_ratio_blob": round(ed / object_d, 5) if object_d else None,
+        "min_defect_px": area,
+    }
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Measure host-agent proposals and merge them into a candidate run.")
+    parser.add_argument("--input", default="images", help="root directory containing item-pXX folders")
+    parser.add_argument("--segment", default="runs/segment", help="segment run directory")
+    parser.add_argument("--candidates", default="runs/candidates/candidates.json")
+    parser.add_argument("--proposals", required=True, help="agent_proposals.json")
+    parser.add_argument("--out", default=None, help="candidate output directory (default: candidates.json parent)")
+    parser.add_argument("--dedup-iou", type=float, default=0.50, help="skip a proposal already covered at this IoU")
+    parser.add_argument("--config", default=None, help="optional JSON overriding candidate thresholds")
+    args = parser.parse_args()
+
+    candidates_path = Path(args.candidates).expanduser().resolve()
+    if not candidates_path.exists():
+        print(f"error: missing {candidates_path}", file=sys.stderr)
+        return 2
+    out_root = Path(args.out).expanduser().resolve() if args.out else candidates_path.parent
+    segment_root = Path(args.segment).expanduser().resolve()
+    proposals_path = Path(args.proposals).expanduser().resolve()
+    if not proposals_path.exists():
+        print(f"error: missing {proposals_path}", file=sys.stderr)
+        return 2
+
+    config = json.loads(json.dumps(DEFAULT_CONFIG))
+    if args.config:
+        override = load_json(Path(args.config))
+        for section, values in override.items():
+            if isinstance(values, dict):
+                config.setdefault(section, {}).update(values)
+            else:
+                config[section] = values
+
+    run = load_json(candidates_path)
+    proposal_doc = load_json(proposals_path)
+    proposals = proposal_doc.get("proposals")
+    if not isinstance(proposals, list):
+        print("error: proposals file must contain a 'proposals' list", file=sys.stderr)
+        return 2
+    segment = load_json(segment_root / "segment.json")
+    segment_groups = {g["group_id"]: g for g in segment.get("groups", [])}
+
+    added: list[dict[str, Any]] = []
+    skipped: list[dict[str, Any]] = []
+    box_only_items: list[dict[str, Any]] = []
+    touched_views: set[tuple[str, str]] = set()
+
+    for proposal in proposals:
+        try:
+            group_id = str(proposal["group_id"])
+            view_id = str(proposal["view"])
+            bbox_raw = proposal["bbox"]
+            bbox = [int(v) for v in bbox_raw]
+            if len(bbox) != 4:
+                raise ValueError("bbox must be [x, y, w, h]")
+            type_hint = normalize_type(proposal.get("type_hint") or proposal.get("type"))
+        except (KeyError, TypeError, ValueError) as exc:
+            print(f"error: invalid proposal {proposal!r}: {exc}", file=sys.stderr)
+            return 2
+
+        group = next((g for g in run["groups"] if g["group_id"] == group_id), None)
+        if group is None:
+            print(f"error: group not in candidate run: {group_id}", file=sys.stderr)
+            return 2
+        view = next((v for v in group["views"] if v["view"] == view_id), None)
+        if view is None:
+            print(f"error: view not in candidate run: {group_id}/{view_id}", file=sys.stderr)
+            return 2
+        seg_group = segment_groups.get(group_id) or {}
+        seg_view = next((v for v in seg_group.get("views", []) if v["view"] == view_id), None)
+        if seg_view is None or not seg_view.get("mask_path"):
+            print(f"error: no mask for {group_id}/{view_id}", file=sys.stderr)
+            return 2
+
+        image_path = view.get("image_path") or seg_view.get("image_path")
+        img = load_image(Path(args.input).expanduser().resolve() / image_path) if image_path else None
+        mask = cv2.imread(str(segment_root / seg_view["mask_path"]), cv2.IMREAD_GRAYSCALE)
+        if img is None or mask is None:
+            print(f"error: cannot read image or mask for {group_id}/{view_id}", file=sys.stderr)
+            return 2
+        gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+        object_d = float(seg_view.get("object", {}).get("equivalent_diameter_px", 0.0) or 0.0)
+        x, y, w, h = bbox
+        if x < 0 or y < 0 or w <= 0 or h <= 0 or x + w > img.shape[1] or y + h > img.shape[0]:
+            print(
+                f"error: proposal bbox {bbox} outside {group_id}/{view_id} "
+                f"({img.shape[1]}x{img.shape[0]}); use original-image pixels",
+                file=sys.stderr,
+            )
+            return 2
+
+        existing = view.get("candidates", [])
+        covered_input = [c for c in existing if iou(c["bbox"], bbox) >= args.dedup_iou]
+        if covered_input:
+            skipped.append(
+                {
+                    "group_id": group_id,
+                    "view": view_id,
+                    "bbox": bbox,
+                    "reason": "proposal_covered_by_existing_candidate",
+                    "candidate_id": covered_input[0]["candidate_id"],
+                }
+            )
+            continue
+
+        measured = measure_line(gray, mask, bbox, config) if type_hint == "line" else None
+        if measured is None:
+            measured = box_only(bbox, type_hint)
+            box_only_items.append({"group_id": group_id, "view": view_id, "bbox": bbox})
+        measured["view"] = view_id
+        measured["group_id"] = group_id
+        measured["provenance"] = "agent"
+        measured["evidence"] = str(proposal.get("evidence") or "")
+        measured["proposal_bbox"] = bbox
+        add_measure(measured, object_d)
+
+        existing = view.get("candidates", [])
+        covered = [
+            c for c in existing
+            if iou(c["bbox"], measured["bbox"]) >= args.dedup_iou
+        ]
+        if covered:
+            skipped.append(
+                {
+                    "group_id": group_id,
+                    "view": view_id,
+                    "bbox": bbox,
+                    "reason": "covered_by_existing_candidate",
+                    "candidate_id": covered[0]["candidate_id"],
+                }
+            )
+            continue
+
+        idx = 1
+        while any(c["candidate_id"] == f"{group_id}-{view_id}-p{idx}" for c in existing):
+            idx += 1
+        measured["label"] = f"{view_id}-p{idx}"
+        measured["candidate_id"] = f"{group_id}-{view_id}-p{idx}"
+        measured["proposal_id"] = measured["candidate_id"]
+        measured["crop_path"] = f"{group_id}/{view_id}/p{idx}.jpg"
+        crop_candidate(img, measured["bbox"], out_root / measured["crop_path"], config)
+        existing.append(measured)
+        view["candidates"] = existing
+        view["candidate_count"] = len(existing)
+        view["quality"] = {"tier": "pass", "flags": []}
+        touched_views.add((group_id, view_id))
+        added.append(
+            {
+                "group_id": group_id,
+                "view": view_id,
+                "candidate_id": measured["candidate_id"],
+                "measure_status": measured["measure_status"],
+                "bbox": measured["bbox"],
+                "skeleton_length_px": measured["skeleton_length_px"],
+                "size_ratio_line": measured["measure"]["size_ratio_line"],
+            }
+        )
+
+    for group in run["groups"]:
+        group["candidate_count"] = sum(v.get("candidate_count", 0) for v in group["views"])
+
+    for group_id, view_id in sorted(touched_views):
+        group = next(g for g in run["groups"] if g["group_id"] == group_id)
+        view = next(v for v in group["views"] if v["view"] == view_id)
+        make_sheet(
+            segment_root / group_id / f"{view_id}-overlay.jpg",
+            view.get("candidates", []),
+            out_root,
+            out_root / group_id / f"{view_id}-sheet.jpg",
+        )
+
+    run["proposals_merged_at"] = datetime.now(timezone.utc).isoformat()
+    run["proposal_source"] = str(proposals_path)
+    run["proposal_summary"] = {
+        "added": len(added),
+        "skipped": len(skipped),
+        "box_only": len(box_only_items),
+    }
+    candidates_path.write_text(json.dumps(run, ensure_ascii=False, indent=2), encoding="utf-8")
+    (out_root / "questions.json").write_text(
+        json.dumps(build_questions(run["groups"], out_root), ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+    (out_root / "proposals_report.json").write_text(
+        json.dumps(
+            {
+                "added": added,
+                "skipped": skipped,
+                "box_only": box_only_items,
+            },
+            ensure_ascii=False,
+            indent=2,
+        ),
+        encoding="utf-8",
+    )
+
+    for item in added:
+        print(
+            f"added {item['candidate_id']} {item['measure_status']} "
+            f"len={item['skeleton_length_px']} ratio={item['size_ratio_line']}"
+        )
+    for item in skipped:
+        print(f"skipped {item['group_id']}/{item['view']} {item['reason']} -> {item['candidate_id']}")
+    print(f"proposals: added={len(added)} skipped={len(skipped)} box_only={len(box_only_items)}")
+    print(f"wrote {candidates_path}")
+    print(f"wrote {out_root / 'questions.json'}")
+    print(f"wrote {out_root / 'proposals_report.json'}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

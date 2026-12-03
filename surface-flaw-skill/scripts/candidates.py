@@ -159,6 +159,20 @@ LINE_MORPHS = {
 }
 
 
+def line_response(gray: np.ndarray, config: dict[str, Any], morph_name: str) -> np.ndarray:
+    """Max line-morphology response over the kernel bank for one polarity."""
+    morph, _ = LINE_MORPHS[morph_name]
+    cfg = config["line"]
+    response = np.zeros_like(gray, dtype=np.float32)
+    for length in cfg["kernel_lengths"]:
+        for angle in range(0, 180, cfg["angle_step"]):
+            kernel = line_kernel(int(length), int(cfg["kernel_thickness"]), angle)
+            response = np.maximum(
+                response, cv2.morphologyEx(gray, morph, kernel).astype(np.float32)
+            )
+    return response
+
+
 def line_channel_candidates(
     gray: np.ndarray,
     erode_mask: np.ndarray,
@@ -169,15 +183,9 @@ def line_channel_candidates(
 ) -> list[dict[str, Any]]:
     """One line polarity channel. The threshold is per-channel so a strong
     blackhat response cannot raise the bar above a weak tophat scratch."""
-    morph, polarity = LINE_MORPHS[morph_name]
+    _, polarity = LINE_MORPHS[morph_name]
     cfg = config["line"]
-    response = np.zeros_like(gray, dtype=np.float32)
-    for length in cfg["kernel_lengths"]:
-        for angle in range(0, 180, cfg["angle_step"]):
-            kernel = line_kernel(int(length), int(cfg["kernel_thickness"]), angle)
-            response = np.maximum(
-                response, cv2.morphologyEx(gray, morph, kernel).astype(np.float32)
-            )
+    response = line_response(gray, config, morph_name)
     valid = response[erode_mask]
     if valid.size == 0:
         return []

@@ -1194,7 +1194,7 @@ def main() -> int:
     run_meta = {
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "executor": "host-agent",
-        "skill_version": "0.3.0",
+        "skill_version": "0.4.0",
         "aggregation": (
             "cross-view clusters; pending clusters confirmed by host agent"
             if proposals is not None
