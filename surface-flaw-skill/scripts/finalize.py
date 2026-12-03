@@ -55,7 +55,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
 
 
 def load_json(path: Path) -> Any:
-    return json.loads(path.read_text(encoding="utf-8"))
+    return json.loads(path.read_text(encoding="utf-8-sig"))
 
 
 def normalize_type(raw: Any) -> str:

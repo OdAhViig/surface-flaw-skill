@@ -267,7 +267,7 @@ def main() -> int:
 
     config = json.loads(json.dumps(DEFAULT_CONFIG))
     if args.config:
-        override = json.loads(Path(args.config).read_text(encoding="utf-8"))
+        override = json.loads(Path(args.config).read_text(encoding="utf-8-sig"))
         for section, values in override.items():
             config.setdefault(section, {}).update(values)
 

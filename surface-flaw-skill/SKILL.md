@@ -10,9 +10,9 @@ description: >-
   finalize.
 compatibility: "Agent Skills open standard; Python 3.12+ (tested on 3.12.10); requires an image-reading host agent"
 metadata:
-  version: "0.6.1"
-  stage: "v0.6.1 blob ROI measurement; auto-proposals on by default for D >= 200"
-allowed-tools: Bash, Read, Write
+  version: "0.6.2"
+  stage: "v0.6.2 BOM-tolerant JSON input; Windows interpreter and install notes"
+allowed-tools: Bash Read Write
 ---
 
 # Surface Flaw Skill
@@ -42,12 +42,22 @@ every stage, not only cross-view reasoning.
 
 - Python 3.12+ (tested on 3.12.10); install `numpy`, `opencv-python-headless`,
   `scikit-image`, `scipy`, `pillow` from `requirements.txt`.
-- Commands below use `python3`; if the dependencies live in a venv, substitute
-  `.venv/bin/python` (or activate the venv first).
+- Commands below use `python3`. On Windows that name usually does not exist: use
+  `py -3` or the venv interpreter `.venv\Scripts\python.exe`. On macOS/Linux with
+  a venv, substitute `.venv/bin/python` (or activate the venv first).
+- Install by copying or symlinking this folder (the one containing `SKILL.md`
+  and `scripts/`) where the host discovers skills, e.g.
+  `<project>/.claude/skills/surface-flaw-skill/`. The commands below assume the
+  working directory contains both `images/` and a `surface-flaw-skill/` folder;
+  adjust the script path if the folder lives somewhere else.
 - The host agent must be able to read images. Step 0 proves it; if the probe
   fails, stop and report that the host cannot run this Skill.
 - Input layout: `images/item-pXX/view-YY.png`, one folder per item. Any image
   extension supported by OpenCV is accepted.
+- JSON files written by the host agent (`answer.json`, `judgments.json`,
+  `agent_proposals.json`, `pose_labels.json`, `cluster_decisions.json`) are read
+  as UTF-8 and accept an optional BOM, so Windows tools that emit a BOM work
+  unchanged. Files written by the scripts are BOM-free.
 
 ## Workflow
 

@@ -163,7 +163,7 @@ def main() -> int:
 
     config = json.loads(json.dumps(DEFAULT_CONFIG))
     if args.config:
-        override = json.loads(Path(args.config).read_text(encoding="utf-8"))
+        override = json.loads(Path(args.config).read_text(encoding="utf-8-sig"))
         for section, values in override.items():
             if isinstance(values, dict):
                 config.setdefault(section, {}).update(values)
@@ -175,8 +175,8 @@ def main() -> int:
     out_root = Path(args.out).expanduser().resolve() if args.out else cand_path.parent
     out_root.mkdir(parents=True, exist_ok=True)
 
-    run = json.loads(cand_path.read_text(encoding="utf-8"))
-    seg = json.loads((seg_root / "segment.json").read_text(encoding="utf-8"))
+    run = json.loads(cand_path.read_text(encoding="utf-8-sig"))
+    seg = json.loads((seg_root / "segment.json").read_text(encoding="utf-8-sig"))
     seg_views = {
         (g["group_id"], v["view"]): v
         for g in seg["groups"]

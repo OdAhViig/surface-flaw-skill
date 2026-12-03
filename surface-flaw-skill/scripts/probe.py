@@ -127,13 +127,13 @@ def check(out_dir: Path) -> int:
     if not meta_path.exists():
         print(f"probe failed: missing {meta_path}; run generate first", file=sys.stderr)
         return 2
-    meta = json.loads(meta_path.read_text(encoding="utf-8"))
+    meta = json.loads(meta_path.read_text(encoding="utf-8-sig"))
     answer_path = out_dir / str(meta["answer"]["file"])
     if not answer_path.exists():
         print(f"probe failed: missing {answer_path}", file=sys.stderr)
         return 2
     try:
-        answer = json.loads(answer_path.read_text(encoding="utf-8"))
+        answer = json.loads(answer_path.read_text(encoding="utf-8-sig"))
     except json.JSONDecodeError as exc:
         print(f"probe failed: answer.json is not valid JSON: {exc}", file=sys.stderr)
         return 2

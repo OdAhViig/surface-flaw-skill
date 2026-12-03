@@ -518,11 +518,11 @@ def main() -> int:
     if not segment_json.exists():
         print(f"error: missing {segment_json}", file=sys.stderr)
         return 2
-    segment = json.loads(segment_json.read_text(encoding="utf-8"))
+    segment = json.loads(segment_json.read_text(encoding="utf-8-sig"))
 
     config = json.loads(json.dumps(DEFAULT_CONFIG))
     if args.config:
-        override = json.loads(Path(args.config).read_text(encoding="utf-8"))
+        override = json.loads(Path(args.config).read_text(encoding="utf-8-sig"))
         for section, values in override.items():
             if isinstance(values, dict):
                 config.setdefault(section, {}).update(values)

@@ -58,7 +58,7 @@ BLOB_MEASURE_DEFAULTS: dict[str, Any] = {
 
 
 def load_json(path: Path) -> Any:
-    return json.loads(path.read_text(encoding="utf-8"))
+    return json.loads(path.read_text(encoding="utf-8-sig"))
 
 
 def normalize_type(value: str | None) -> str:
