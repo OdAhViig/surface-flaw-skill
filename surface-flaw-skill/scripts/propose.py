@@ -45,9 +45,10 @@ BLOB_TYPES = {"chip", "missing_material", "dent", "contamination", "other", "blo
 
 # Blob proposals are measured by brightness-difference segmentation inside the
 # proposal ROI. Ratios are relative to the ROI area, so a component that fills
-# the whole ROI (e.g. the background) is rejected. The mask gate is used when
-# the object mask overlaps the ROI; a missing-material void is often excluded
-# from the mask itself, so an all-zero mask ROI falls back to the ROI alone.
+# the whole ROI (e.g. the background) is rejected. The object mask is preferred,
+# but the ROI is always kept as a fallback gate: a missing-material void is often
+# excluded from the mask itself, so the void may only be measurable against the
+# ROI. Between components that both contain the box center, the mask gate wins.
 BLOB_MEASURE_DEFAULTS: dict[str, Any] = {
     "min_area_ratio": 0.005,
     "max_area_ratio": 0.50,
@@ -191,9 +192,11 @@ def _blob_search_gates(
 ) -> list[tuple[str, np.ndarray]]:
     """Return (gate_name, usable_pixels) pairs, most specific first.
 
-    The object mask is the preferred gate. If it has no pixel inside the ROI
-    (typical for a missing-material void, which the background-difference mask
-    excludes), fall back to the ROI itself instead of returning no measurement.
+    The object mask is the preferred gate, but the ROI is always appended as a
+    fallback. A missing-material void is often excluded from the background-
+    difference mask, so it may only be measurable against the ROI; containing
+    the box center still outranks the gate, and the mask wins ties through
+    ``gate_rank`` in ``measure_blob``.
     """
     gates: list[tuple[str, np.ndarray]] = []
     if np.any(roi_mask):
@@ -234,11 +237,16 @@ def measure_blob(
     max_area = float(cfg["max_area_ratio"]) * roi_area
 
     threshold, _ = cv2.threshold(roi, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+    dark = roi < threshold
+    if not dark.any():
+        # Otsu returns the lower level itself on a two-level ROI, so "<" selects
+        # nothing. Include the threshold value to keep the dark class measurable.
+        dark = roi <= threshold
     binaries = (
-        ("dark", roi < threshold),
-        ("bright", roi >= threshold),
+        ("dark", dark),
+        ("bright", roi > threshold),
     )
-    center = (float(h) / 2.0, float(w) / 2.0)  # (row, col) in ROI coordinates
+    center = (roi.shape[0] / 2.0, roi.shape[1] / 2.0)  # (row, col) in ROI coordinates
 
     best: tuple[tuple[Any, ...], str, str, np.ndarray, float] | None = None
     for gate_name, gate in _blob_search_gates(roi_mask, roi.shape, cfg):
@@ -247,7 +255,7 @@ def measure_blob(
             continue
         background = float(np.median(gate_values))
         for polarity, binary in binaries:
-            labels_count, labels, stats, centroids = cv2.connectedComponentsWithStats(
+            labels_count, labels, stats, _ = cv2.connectedComponentsWithStats(
                 (binary & gate).astype(np.uint8), connectivity=8
             )
             for index in range(1, labels_count):

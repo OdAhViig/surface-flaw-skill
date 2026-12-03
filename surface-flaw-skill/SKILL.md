@@ -235,12 +235,13 @@ sheets, and leaves existing `-cN` ids and judgments untouched. A measured line
 uses `measure_status: roi_hough`. A `type_hint: blob` proposal is measured by
 Otsu brightness-difference segmentation inside its ROI: the image is split into
 dark and bright classes, and the connected component containing the box center
-(or the nearest, then largest valid one) is kept. The search is clipped to the
-object mask when the mask overlaps the ROI. When the mask has no pixel inside
-the ROI — typical for a missing-material void, which the background-difference
-mask excludes — the ROI itself bounds the search instead of returning no
-measurement. Components smaller than 0.5% or larger than 50% of the ROI, and
-components with too little contrast, are rejected. A blob measurement uses
+(or the nearest, then largest valid one) is kept. The object mask is the
+preferred gate, but the ROI is always available as a fallback: components
+containing the box center rank first, then mask-gated over ROI-gated ones. This
+matters for a missing-material void, which the background-difference mask
+excludes and which may only be measurable against the ROI. Components smaller
+than 0.5% or larger than 50% of the ROI, and components with too little
+contrast, are rejected. A blob measurement uses
 `measure_status: roi_blob` and reports `area_px`, `equivalent_diameter_px`,
 `width_px`, and the measured `bbox`; `mask_gate` records whether the object mask
 or the ROI alone constrained the search. If no valid component is found (for a
