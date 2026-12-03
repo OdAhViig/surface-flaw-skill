@@ -31,6 +31,9 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "extra_component_max_gap_ratio": 0.03,
         "specular_area_ratio_conditional": 0.02,
     },
+    # Components merged into the object mask. near + non-background + this area
+    # floor; background gradients are rejected by near/chroma, not by area.
+    "mask_components": {"merge_area_ratio": 0.01, "merge_chroma_delta": 3.0},
     "render": {"overlay_max_side": 1200, "tint": 0.45},
 }
 
@@ -96,6 +99,8 @@ def segment_image(img: np.ndarray, config: dict[str, Any]) -> tuple[np.ndarray, 
         "extra_components": 0,
         "far_components": 0,
         "background_like_components": 0,
+        "merged_components": 0,
+        "merged_area_ratio": 0.0,
         "area_px": 0,
         "area_ratio": 0.0,
         "equivalent_diameter_px": 0.0,
@@ -120,38 +125,60 @@ def segment_image(img: np.ndarray, config: dict[str, Any]) -> tuple[np.ndarray, 
     extra = 0
     far = 0
     background_like = 0
+    mergeable: list[int] = []
+    merge_area_ratio = float(config["mask_components"]["merge_area_ratio"])
+    merge_chroma_delta = float(config["mask_components"]["merge_chroma_delta"])
     for j in range(1, n):
         if j == largest_idx:
             continue
-        if int(stats[j, cv2.CC_STAT_AREA]) < float(
-            config["mask_qa"]["extra_component_ratio"]
-        ) * largest_area:
-            continue
+        area_j = int(stats[j, cv2.CC_STAT_AREA])
         comp_mask = labels == j
-        if not np.any(comp_mask & near_largest):
-            far += 1
-            continue
+        near = bool(np.any(comp_mask & near_largest))
         comp_lab = lab[comp_mask]
         comp_med = np.median(comp_lab, axis=0)
         comp_chroma = float(
             np.sqrt(2.0 * (comp_med[1] - 128.0) ** 2 + 2.0 * (comp_med[2] - 128.0) ** 2)
         )
-        if comp_chroma <= bg_chroma + 3.0:
-            background_like += 1
-            continue
-        extra += 1
+        # QA counters keep their original semantics (large components only).
+        if area_j >= float(config["mask_qa"]["extra_component_ratio"]) * largest_area:
+            if not near:
+                far += 1
+            elif comp_chroma <= bg_chroma + 3.0:
+                background_like += 1
+            else:
+                extra += 1
+        # Merge decision: nearby, non-background, above the area floor. This is
+        # the same near/chroma evidence the QA counters use, applied to the mask
+        # instead of only reporting it.
+        if (
+            near
+            and comp_chroma > bg_chroma + merge_chroma_delta
+            and area_j >= merge_area_ratio * largest_area
+        ):
+            mergeable.append(j)
     metrics["extra_components"] = extra
     metrics["far_components"] = far
     metrics["background_like_components"] = background_like
+    metrics["merged_components"] = len(mergeable)
+    metrics["merged_area_ratio"] = round(
+        float(sum(int(stats[j, cv2.CC_STAT_AREA]) for j in mergeable) / max(largest_area, 1)),
+        5,
+    )
     metrics["components"] = int(n - 1)
 
+    if mergeable:
+        mask = mask | np.isin(labels, mergeable)
     mask = ndimage.binary_fill_holes(mask)
     area = int(mask.sum())
-    contours, _ = cv2.findContours(mask.astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-    if contours:
-        contour = max(contours, key=cv2.contourArea)
-        x, y, bw, bh = cv2.boundingRect(contour)
-        hull = cv2.convexHull(contour)
+    # After merging, the mask may hold several disconnected components. Bounding
+    # box and solidity must describe all of them, not just the largest contour,
+    # because `area` above already includes the merged components.
+    ys, xs = np.nonzero(mask)
+    if ys.size:
+        x, y = int(xs.min()), int(ys.min())
+        bw, bh = int(xs.max()) - x + 1, int(ys.max()) - y + 1
+        points = np.column_stack((xs, ys)).astype(np.int32)
+        hull = cv2.convexHull(points)
         hull_area = max(float(cv2.contourArea(hull)), 1.0)
         metrics.update(
             {
@@ -282,8 +309,6 @@ def main() -> int:
                 config["mask_qa"]["solidity_conditional"]
             ):
                 flags.append(f"conditional:low_solidity:{metrics['solidity']}")
-            if metrics["extra_components"] > 0:
-                flags.append(f"conditional:extra_components:{metrics['extra_components']}")
             if metrics["specular_unmasked_ratio"] > float(
                 config["mask_qa"]["specular_area_ratio_conditional"]
             ):

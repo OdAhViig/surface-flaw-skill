@@ -24,6 +24,11 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "boundary_band_min": 8,
     "boundary_band_max": 80,
     "line": {
+        # Both morphologies use the same kernel bank and per-channel threshold.
+        # A dark scratch on a light part needs blackhat; a light scratch on a
+        # dark part needs tophat. Each channel thresholds on its own response
+        # distribution, so a strong channel cannot mask a weak one.
+        "morphs": ["blackhat", "tophat"],
         "kernel_lengths": [21, 41],
         "kernel_thickness": 3,
         "angle_step": 15,
@@ -148,20 +153,30 @@ def boundary_band(object_d: float, fallback_side: int, config: dict[str, Any]) -
     return int(np.clip(band, config["boundary_band_min"], config["boundary_band_max"]))
 
 
-def line_candidates(
+LINE_MORPHS = {
+    "blackhat": (cv2.MORPH_BLACKHAT, "dark"),
+    "tophat": (cv2.MORPH_TOPHAT, "bright"),
+}
+
+
+def line_channel_candidates(
     gray: np.ndarray,
     erode_mask: np.ndarray,
     offset: tuple[int, int],
     mask_angle_deg: float,
     config: dict[str, Any],
+    morph_name: str,
 ) -> list[dict[str, Any]]:
+    """One line polarity channel. The threshold is per-channel so a strong
+    blackhat response cannot raise the bar above a weak tophat scratch."""
+    morph, polarity = LINE_MORPHS[morph_name]
     cfg = config["line"]
     response = np.zeros_like(gray, dtype=np.float32)
     for length in cfg["kernel_lengths"]:
         for angle in range(0, 180, cfg["angle_step"]):
             kernel = line_kernel(int(length), int(cfg["kernel_thickness"]), angle)
             response = np.maximum(
-                response, cv2.morphologyEx(gray, cv2.MORPH_BLACKHAT, kernel).astype(np.float32)
+                response, cv2.morphologyEx(gray, morph, kernel).astype(np.float32)
             )
     valid = response[erode_mask]
     if valid.size == 0:
@@ -192,8 +207,8 @@ def line_candidates(
         line_abs_deg = (90.0 - math.degrees(prop.orientation)) % 180.0
         out.append(
             {
-                "source": "line_blackhat_dark",
-                "polarity": "dark",
+                "source": f"line_{morph_name}_{polarity}",
+                "polarity": polarity,
                 "bbox": [x, y, w, h],
                 "score": round(float(response[comp].max()), 4),
                 "area_px": int(prop.area),
@@ -203,6 +218,31 @@ def line_candidates(
                 "angle_abs_deg": round(line_abs_deg, 1),
                 "angle_rel_deg": round((line_abs_deg - mask_angle_deg) % 180.0, 1),
             }
+        )
+    return out
+
+
+def line_candidates(
+    gray: np.ndarray,
+    erode_mask: np.ndarray,
+    offset: tuple[int, int],
+    mask_angle_deg: float,
+    config: dict[str, Any],
+) -> list[dict[str, Any]]:
+    """Run every configured line morphology and return the union.
+
+    Dedup across polarities happens later in `dedup`: one physical line often
+    has both a dark and a bright edge, and only the stronger response should
+    survive.
+    """
+    out: list[dict[str, Any]] = []
+    for morph_name in config["line"].get("morphs", ["blackhat"]):
+        if morph_name not in LINE_MORPHS:
+            raise ValueError(f"unknown line morphology: {morph_name}")
+        out.extend(
+            line_channel_candidates(
+                gray, erode_mask, offset, mask_angle_deg, config, morph_name
+            )
         )
     return out
 

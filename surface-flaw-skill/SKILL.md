@@ -8,8 +8,8 @@ description: >-
   host agent judges crops; scripts measure and finalize.
 compatibility: "Agent Skills open standard; Python 3.12+ (tested on 3.12.10); requires an image-reading host agent"
 metadata:
-  version: "0.2.0"
-  stage: "v0.2 cross-view clusters, agent-confirmed"
+  version: "0.3.0"
+  stage: "v0.3 dual-polarity candidates, merged masks, judged-only cross-view"
 allowed-tools: Bash, Read, Write
 ---
 
@@ -86,6 +86,20 @@ The stages are deterministic and offline. If a mask fails, the view is marked
 `fail` and the candidate stage either skips it or marks it; it is never treated
 as "no defect".
 
+Candidate and mask details:
+
+- Line candidates run both polarities: `line_blackhat_dark` (dark line on a
+  lighter surface) and `line_tophat_bright` (bright line on a darker surface).
+  Each polarity thresholds on its own response distribution, so a strong dark
+  edge cannot hide a weak bright scratch. Cross-polarity duplicate boxes are
+  removed by the same IoU/containment dedup.
+- The object mask keeps the largest connected component and merges nearby,
+  non-background components above `mask_components.merge_area_ratio` (default
+  1% of the largest). `merged_components` and `merged_area_ratio` are reported
+  per view. This keeps multi-part objects from being reduced to one part; it is
+  not a claim that every part belongs to the object.
+- Faint bright scratches can still fall below the line threshold (see Limits).
+
 ### 2. Judge candidates
 
 Read `runs/candidates/questions.json`. It lists every candidate with:
@@ -96,7 +110,9 @@ Read `runs/candidates/questions.json`. It lists every candidate with:
 
 Read each view sheet: the top is the full object with the mask overlay, and the
 numbered tiles are candidate crops. Judge each candidate from the crop, using the
-context only to orient yourself. `type_hint` is a CV hint, not the answer.
+context only to orient yourself. `type_hint` is a CV hint, not the answer;
+`source` says which detector fired (`line_blackhat_dark`, `line_tophat_bright`,
+`blob_*`), not whether it is a defect.
 
 Write `runs/candidates/judgments.json`:
 
@@ -239,6 +255,11 @@ also an error. Then rerun the same command with
 
 Aggregation rules:
 
+- Rejected candidates (`is_defect: false`) never enter cross-view matching: they
+  cannot create a pending cluster, and a group whose candidates are all false
+  produces no proposals. Unanswered candidates exist only with `--allow-missing`;
+  they may still be matched so they stay visible, but they are reported as
+  `pending`, never as evidence.
 - One cluster yields one defect record; `present_in = k/n` counts distinct
   evidence views, never summing areas.
 - The representative member is the highest tier, then the largest `size_ratio`.
@@ -293,8 +314,18 @@ reported. `unjudgeable` is not "no defect".
 
 ## Limits (v0)
 
-- Tested on four groups (`item-p17`, `item-p27`, `item-p02`, `item-p12`), not all
-  30.
+- Tested on four development groups (`item-p17`, `item-p27`, `item-p02`,
+  `item-p12`) and six hold-out groups (`p04`, `p08`, `p10`, `p11`, `p13`,
+  `p16`), not all 30.
+- The known faint bright scratch on `item-p11` is still missed by the default
+  line threshold: its tophat response fluctuates around the 99.3 percentile and
+  breaks into sub-threshold fragments. A local-contrast (DoG) experiment
+  recovered it in `view-01` but produced 17–37 extra components per view across
+  views, so it is not enabled. Treat a clean report on similar low-contrast
+  glossy parts as "no candidate found", not proof of no defect.
+- Mask merging improves multi-part objects (e.g. `p16` `D` +0.8% to +6.0% on
+  three views) but does not necessarily unlock more candidates on very small
+  parts; the boundary band still erodes pins and thin appendages.
 - Cross-view matching works only with complete pose labels. Script clustering is
   a proposal, not a decision: dense scratches can be over- or under-merged, and
   the agent confirms every pending cluster.

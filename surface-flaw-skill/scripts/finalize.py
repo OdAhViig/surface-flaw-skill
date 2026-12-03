@@ -266,6 +266,7 @@ def build_nodes(
     pose_group: dict[str, Any],
     segment_root: Path,
     match_cfg: dict[str, Any],
+    judgments: dict[str, dict[str, Any]] | None = None,
 ) -> tuple[dict[str, dict[str, Any]], list[dict[str, str]]]:
     seg_views = {v["view"]: v for v in seg_group.get("views", [])}
     labels = pose_group.get("views") or {}
@@ -289,6 +290,12 @@ def build_nodes(
         theta = float(label["relative_angle_deg"])
         centroid = np.array(stats["centroid"])
         for candidate in view.get("candidates", []):
+            # Cross-view matching only clusters candidates the agent accepted.
+            # Explicitly rejected candidates must not create clusters or montages.
+            # Unanswered candidates stay in, because their semantics are unknown.
+            judgment = (judgments or {}).get(candidate["candidate_id"])
+            if judgment is not None and judgment.get("is_defect") is False:
+                continue
             x, y, w, h = candidate["bbox"]
             center = np.array([x + w / 2.0, y + h / 2.0])
             p = undo_rotation(theta, (center - centroid) / stats["D"])
@@ -898,7 +905,7 @@ def main() -> int:
             group_id = group["group_id"]
             seg_group = segment_groups.get(group_id, {})
             nodes, excluded_views = build_nodes(
-                group, seg_group, pose[group_id], segment_path.parent, match_config
+                group, seg_group, pose[group_id], segment_path.parent, match_config, judgments
             )
             view_ids = [view["view"] for view in group["views"]]
             proposal = propose_group(
@@ -1187,7 +1194,7 @@ def main() -> int:
     run_meta = {
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "executor": "host-agent",
-        "skill_version": "0.2.0",
+        "skill_version": "0.3.0",
         "aggregation": (
             "cross-view clusters; pending clusters confirmed by host agent"
             if proposals is not None
