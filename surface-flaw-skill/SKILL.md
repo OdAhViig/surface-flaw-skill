@@ -10,8 +10,8 @@ description: >-
   finalize.
 compatibility: "Agent Skills open standard; Python 3.12+ (tested on 3.12.10); requires an image-reading host agent"
 metadata:
-  version: "0.6.3"
-  stage: "v0.6.3 object-relative limits + rim-band suppression before ROI Hough"
+  version: "0.6.4"
+  stage: "v0.6.4 rim-band suppression only; object-relative limits shipped off (0 recall gain on 30 groups)"
 allowed-tools: Bash Read Write
 ---
 
@@ -433,13 +433,14 @@ reported. `unjudgeable` is not "no defect".
   (135 views, 636 candidates, 0 pending / 0 unjudgeable); the four development
   groups (`item-p17`, `item-p27`, `item-p02`, `item-p12`) and six hold-out groups
   (`p04`, `p08`, `p10`, `p11`, `p13`, `p16`) remain the smoke set.
-- Candidate geometry limits are object-relative as of v0.6.3: `line.min_area`,
-  `line.min_major_length`, `line.max_minor_length`, and `blob.min_area` shrink
-  with object scale and are capped at the absolute value, so a ~600 px part
-  behaves exactly as before while small parts stop losing every candidate. On a
-  synthetic D~143 pair the change took candidate count from 0 to 1 per group
-  (the planted 30 px scratch); the 30-group regression is pending, so
-  `scale.enabled: false` restores the old absolute limits.
+- Candidate geometry limits can be made object-relative (`scale.enabled`, **off by
+  default** as of v0.6.3): `line.min_area`, `line.min_major_length`,
+  `line.max_minor_length`, and `blob.min_area` shrink with object scale and are
+  capped at the absolute value. It ships off because the 30-group regression found
+  no benefit: enabling it added 179 candidates (633 -> 812) and 16 clean views
+  with candidates while covering exactly the same 62/181 truth points. Small
+  parts fail at segmentation (`p10`'s mask covers only the blue cap), not at the
+  area limit, so keep it off until small-part masks are fixed.
 - ROI line measurement suppresses a thin band at the silhouette
   (`line_measure.boundary_suppress`, 1% of D clamped to 4-12 px) so a part rim
   cannot out-rank a nearby faint scratch; the mask falls back to the full ROI

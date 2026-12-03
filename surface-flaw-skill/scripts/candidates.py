@@ -59,8 +59,13 @@ DEFAULT_CONFIG: dict[str, Any] = {
     # a 600 px part but 22% of a 133 px part, so on small parts the same numbers
     # keep almost nothing. Each limit is clamped down by object scale and never
     # grows above the absolute value, so large-part behaviour is unchanged.
+    # Measured on the 30-group set (2026-12-05): with `enabled: true` the run went
+    # from 633 to 812 candidates (+179) and 61 to 77 clean views with candidates,
+    # while covering exactly the same 62/181 truth points. Small parts fail at
+    # segmentation, not at the area limit, so this stays off until their masks are
+    # fixed; the code path is kept for that follow-up.
     "scale": {
-        "enabled": True,
+        "enabled": False,
         "line_area_ratio": 0.00017,
         "line_area_floor": 8,
         "line_major_ratio": 0.05,

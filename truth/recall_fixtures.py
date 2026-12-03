@@ -6,8 +6,8 @@ measured end to end. These two synthetic cases check that the two shipped change
 do what they claim, and give a copy-pasteable baseline for the real regression:
 
 - `small/`: two D~143 parts with one 30 px faint scratch each. Runs the real
-  pipeline twice, once with `{"scale": {"enabled": false}}` (old absolute
-  limits) and once with the defaults, then reports candidates per view.
+  pipeline twice, once with `{"scale": {"enabled": false}}` (the shipped default)
+  and once with `{"scale": {"enabled": true}}`, then reports candidates per view.
 - `rim/`: one 600 px part with a scratch 12 px inside the silhouette. Runs the
   real segmentation, then calls `measure_line()` with `boundary_suppress` off
   and on, and reports where the measured segment sits relative to the rim.
@@ -92,11 +92,14 @@ def candidates_per_view(run_dir: Path) -> dict[str, int]:
 
 
 def small_ab(root: Path, python: str) -> dict:
+    # `scale` ships disabled (30-group run showed 0 recall gain), so both arms
+    # pass an explicit config and the comparison stays meaningful.
     (root / "cfg_scale_off.json").write_text('{"scale": {"enabled": false}}\n', encoding="utf-8")
+    (root / "cfg_scale_on.json").write_text('{"scale": {"enabled": true}}\n', encoding="utf-8")
     arms = {}
     for tag, extra in (
         ("scale_off", ["--candidates-config", "cfg_scale_off.json"]),
-        ("scale_on", []),
+        ("scale_on", ["--candidates-config", "cfg_scale_on.json"]),
     ):
         code = run(
             [python, str(SCRIPTS / "pipeline.py"), "--input", "images", "--out", f"runs_{tag}", *extra],
@@ -166,10 +169,10 @@ def main() -> int:
         lines += [
             "## E1 尺度自适应（small，D≈143）",
             "",
-            f"- `scale.enabled=false`（旧行为）：{off} 个候选",
-            f"- 默认（新行为）：{on} 个候选",
+            f"- `scale.enabled=false`（当前默认）：{off} 个候选",
+            f"- `scale.enabled=true`（可选能力）：{on} 个候选",
             "",
-            "| 视角 | 关闭 | 默认 |",
+            "| 视角 | 关闭 | 开启 |",
             "|---|---|---|",
         ]
         for key in sorted(small_result["scale_on"]):
