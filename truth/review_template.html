@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<title>整条漏检审计 · 135 视角</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #14171c; color: #e8ecf1; font: 14px/1.5 -apple-system, "Helvetica Neue", Arial, sans-serif; }
+  header { position: sticky; top: 0; z-index: 20; background: #1c2129; border-bottom: 1px solid #2d3542; padding: 10px 16px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  header .title { font-weight: 700; font-size: 15px; margin-right: 8px; }
+  header input[type=text] { width: 140px; }
+  input, select, textarea, button { background: #232a34; color: #e8ecf1; border: 1px solid #394352; border-radius: 6px; padding: 5px 8px; font: inherit; }
+  button { cursor: pointer; }
+  button:hover { background: #2c3541; }
+  button.active { outline: 2px solid #4c8dff; background: #24364f; }
+  button.clean.active { outline-color: #37b26c; }
+  button.unsure.active { outline-color: #d9a441; }
+  main { padding: 14px 16px 60px; }
+  .viewer { max-width: 1200px; margin: 0 auto; }
+  .meta { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 8px; color: #aab6c5; }
+  .meta .pos { font-weight: 700; color: #e8ecf1; }
+  .meta a { color: #7fb2ff; }
+  .stage { overflow: auto; background: #0c0e12; border: 1px solid #2d3542; border-radius: 8px; }
+  .canvas { position: relative; display: block; width: 100%; max-width: 100%; }
+  /* All views are square. Reserve a square box so pages with different intrinsic
+     sizes never reflow; the prev/next buttons stay under the pointer. */
+  .canvas img { display: block; width: 100%; height: auto; aspect-ratio: 1 / 1; object-fit: contain; cursor: crosshair; user-select: none; }
+  .stage.zoom .canvas { width: max-content; max-width: none; }
+  .stage.zoom .canvas img { width: auto; max-width: none; aspect-ratio: auto; }
+  #markers { position: absolute; inset: 0; pointer-events: none; }
+  .marker { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; border: 2px solid #ff4d5e; border-radius: 50%; box-shadow: 0 0 0 2px rgba(0,0,0,.55); }
+  .marker span { position: absolute; left: 24px; top: -3px; white-space: nowrap; background: rgba(0,0,0,.72); padding: 1px 5px; border-radius: 4px; font-size: 12px; color: #ffd8dc; }
+  .hint { color: #8b98a9; margin: 8px 0; }
+  .labelbar { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
+  .labelbar button { min-width: 120px; padding: 8px 12px; }
+  .defectbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 8px; }
+  #defects { list-style: none; padding: 0; margin: 0 0 10px; display: flex; flex-direction: column; gap: 4px; }
+  #defects li { display: flex; gap: 8px; align-items: center; color: #cbd5e1; }
+  #defects li button { padding: 1px 7px; }
+  textarea { width: 100%; min-height: 54px; resize: vertical; }
+  nav { display: flex; justify-content: space-between; gap: 12px; margin-top: 12px; }
+  nav button { min-width: 130px; padding: 8px 12px; }
+  #status { color: #8b98a9; margin-left: auto; }
+  .warn { color: #ffb86b; }
+  .rubric { max-width: 1200px; margin: 10px auto 0; background: #1c2129; border: 1px solid #2d3542; border-radius: 8px; padding: 8px 12px; color: #cbd5e1; }
+  .rubric summary { cursor: pointer; font-weight: 600; color: #e8ecf1; }
+  .rubric ul { margin: 6px 0 0; padding-left: 20px; }
+  .rubric li { margin: 2px 0; }
+</style>
+</head>
+<body>
+<header>
+  <div class="title">整条漏检审计</div>
+  <label>标注人 <input id="reviewer" type="text" placeholder="姓名/代号"></label>
+  <span id="progress"></span>
+  <label>导入 <input id="import" type="file" accept="application/json" style="width:150px"></label>
+  <button id="export">导出 views_truth.json</button>
+  <span id="status"></span>
+</header>
+<main>
+  <details class="rubric" open>
+    <summary>判定口径 / 盲评要求（先看）</summary>
+    <ul>
+      <li><b>算缺陷</b>：材料缺失/崩边、裂纹、划伤/擦伤、凹坑、表面污染、其他肉眼可见的物理表面异常。</li>
+      <li><b>不算缺陷</b>：引脚、端帽压接环/缝、模痕、文字、边缘轮廓、高光/反光/阴影、背景纹理、正常色差。</li>
+      <li><b>位置</b>：点缺陷中心即可；多个缺陷点多个点。小缺陷切「100%」看。</li>
+      <li><b>拿不准</b>：标 C（不确定）并写备注。不要先看 <code>judgments.json</code> / <code>final.json</code> / <code>risk_manifest.json</code>。</li>
+    </ul>
+  </details>
+  <div class="viewer">
+    <div class="meta">
+      <span class="pos" id="position"></span>
+      <span id="labelState"></span>
+      <a id="original" target="_blank" rel="noopener">打开原图</a>
+      <button id="zoom">100%</button>
+      <span class="hint" style="margin:0">先选类型，再点缺陷中心；小缺陷切 100% 查看</span>
+    </div>
+    <div class="stage" id="stage">
+      <div class="canvas" id="canvas">
+        <img id="photo" alt="review image">
+        <div id="markers"></div>
+      </div>
+    </div>
+    <div class="labelbar">
+      <button data-label="clean" class="clean">Z · 无缺陷</button>
+      <button data-label="defect" class="defect">X · 有缺陷</button>
+      <button data-label="unsure" class="unsure">C · 不确定</button>
+    </div>
+    <div class="defectbar">
+      <label>类型
+        <select id="type">
+          <option value="scratch">划伤 / 擦痕</option>
+          <option value="scuff">擦伤</option>
+          <option value="crack">裂纹</option>
+          <option value="chip">崩边</option>
+          <option value="missing_material">缺料 / 材料缺失</option>
+          <option value="dent">凹坑</option>
+          <option value="contamination">表面污染</option>
+          <option value="other">其他</option>
+        </select>
+      </label>
+      <label>程度
+        <select id="severity">
+          <option value="minor">minor</option>
+          <option value="major">major</option>
+        </select>
+      </label>
+    </div>
+    <ul id="defects"></ul>
+    <textarea id="notes" placeholder="备注（可选）"></textarea>
+    <nav>
+      <button id="prev">← 上一个</button>
+      <button id="next">下一个 →</button>
+    </nav>
+  </div>
+</main>
+<script>
+const VIEWS = __VIEWS_JSON__;
+const STORAGE_KEY = "surface-flaw-truth-v1";
+const IMG_ROOT = "../images/";
+const TYPE_LABELS = {
+  scratch: "划伤 / 擦痕",
+  scuff: "擦伤",
+  crack: "裂纹",
+  chip: "崩边",
+  missing_material: "缺料 / 材料缺失",
+  dent: "凹坑",
+  contamination: "表面污染",
+  other: "其他"
+};
+const typeLabel = type => TYPE_LABELS[type] || type;
+
+let state = VIEWS.map(v => ({
+  group_id: v.g, view: v.v, image_path: v.img,
+  label: null, defects: [], notes: "", reviewer: null, reviewed_at: null
+}));
+let idx = 0;
+let storeFailed = false;
+
+const el = id => document.getElementById(id);
+const img = el("photo"), markers = el("markers"), stage = el("stage");
+const reviewerInput = el("reviewer"), notesInput = el("notes");
+const typeSelect = el("type"), severitySelect = el("severity");
+
+function sameIds(views) {
+  if (!Array.isArray(views) || views.length !== VIEWS.length) return false;
+  return views.every((v, i) => v.group_id === VIEWS[i].g && v.view === VIEWS[i].v);
+}
+
+function load() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return;
+    const parsed = JSON.parse(raw);
+    const views = parsed.views || parsed;
+    if (!sameIds(views)) {
+      setStatus("本地保存的标注与当前视角顺序不一致，已忽略；请先导出备份或导入旧文件", true);
+      return;
+    }
+    state = views;
+    const saved = Number(parsed.idx);
+    if (Number.isInteger(saved)) idx = Math.min(VIEWS.length - 1, Math.max(0, saved));
+  } catch (err) {
+    storeFailed = true;
+  }
+}
+
+function save() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ schema_version: 1, idx, views: state }));
+  } catch (err) {
+    storeFailed = true;
+    setStatus("浏览器拒绝了本地存储，请及时导出", true);
+  }
+}
+
+function setStatus(text, warn) {
+  const node = el("status");
+  node.textContent = text || "";
+  node.className = warn ? "warn" : "";
+}
+
+function current() { return state[idx]; }
+
+function setLabel(label) {
+  const cur = current();
+  if (label === "clean" && cur.defects.length) {
+    if (!confirm("标为无缺陷会清空已标缺陷点，继续？")) return;
+    cur.defects = [];
+  }
+  cur.label = label;
+  cur.reviewer = reviewerInput.value.trim() || null;
+  cur.reviewed_at = new Date().toISOString();
+  save();
+  render();
+}
+
+function addDefect(x, y) {
+  const cur = current();
+  cur.defects.push({
+    type: typeSelect.value,
+    point: [Math.round(x), Math.round(y)],
+    severity: severitySelect.value,
+    note: ""
+  });
+  cur.label = "defect";
+  cur.reviewer = reviewerInput.value.trim() || null;
+  cur.reviewed_at = new Date().toISOString();
+  save();
+  render();
+}
+
+function removeDefect(i) {
+  const cur = current();
+  cur.defects.splice(i, 1);
+  if (!cur.defects.length && cur.label === "defect") cur.label = null;
+  save();
+  render();
+}
+
+function go(delta) {
+  const next = Math.min(VIEWS.length - 1, Math.max(0, idx + delta));
+  if (next === idx) return;
+  idx = next;
+  save();
+  render();
+}
+
+function updateMarkers() {
+  markers.textContent = "";
+  const cur = current();
+  if (!img.naturalWidth) return;
+  for (const d of cur.defects) {
+    const dot = document.createElement("div");
+    dot.className = "marker";
+    dot.style.left = (d.point[0] / img.naturalWidth * 100) + "%";
+    dot.style.top = (d.point[1] / img.naturalHeight * 100) + "%";
+    const tag = document.createElement("span");
+    tag.textContent = typeLabel(d.type);
+    dot.appendChild(tag);
+    markers.appendChild(dot);
+  }
+}
+
+function render() {
+  const cur = current();
+  const src = IMG_ROOT + cur.image_path;
+  if (img.getAttribute("src") !== src) {
+    markers.textContent = "";
+    img.src = src;
+  } else {
+    updateMarkers();
+  }
+  el("position").textContent = `#${idx + 1} / ${VIEWS.length} · ${cur.group_id} / ${cur.view}`;
+  el("labelState").textContent =
+    cur.label === "defect" ? `有缺陷（${cur.defects.length} 个点）` :
+    cur.label === "clean" ? "无缺陷" :
+    cur.label === "unsure" ? "不确定" : "未标注";
+  el("original").href = src;
+  for (const btn of document.querySelectorAll(".labelbar button")) {
+    btn.classList.toggle("active", btn.dataset.label === cur.label);
+  }
+  const list = el("defects");
+  list.textContent = "";
+  cur.defects.forEach((d, i) => {
+    const li = document.createElement("li");
+    const text = document.createElement("span");
+    text.textContent = `${i + 1}. ${typeLabel(d.type)} · ${d.severity} · (${d.point[0]}, ${d.point[1]})`;
+    const del = document.createElement("button");
+    del.textContent = "删除";
+    del.onclick = () => removeDefect(i);
+    li.append(text, del);
+    list.appendChild(li);
+  });
+  if (notesInput.value !== cur.notes) notesInput.value = cur.notes;
+  const done = state.filter(v => v.label).length;
+  el("progress").textContent = `进度 ${done} / ${VIEWS.length}`;
+  el("prev").disabled = idx === 0;
+  el("next").disabled = idx === VIEWS.length - 1;
+  if (cur.label === "defect" && !cur.defects.length) {
+    setStatus("已标有缺陷，还需在图上点缺陷中心", true);
+  } else if (!storeFailed) {
+    setStatus("");
+  }
+}
+
+img.addEventListener("load", updateMarkers);
+img.addEventListener("click", event => {
+  if (!img.naturalWidth) return;
+  const rect = img.getBoundingClientRect();
+  const x = (event.clientX - rect.left) * img.naturalWidth / rect.width;
+  const y = (event.clientY - rect.top) * img.naturalHeight / rect.height;
+  if (x < 0 || y < 0 || x >= img.naturalWidth || y >= img.naturalHeight) return;
+  addDefect(x, y);
+});
+
+for (const btn of document.querySelectorAll(".labelbar button")) {
+  btn.addEventListener("click", () => setLabel(btn.dataset.label));
+}
+el("prev").addEventListener("click", () => go(-1));
+el("next").addEventListener("click", () => go(1));
+el("zoom").addEventListener("click", () => {
+  stage.classList.toggle("zoom");
+  el("zoom").textContent = stage.classList.contains("zoom") ? "适应宽度" : "100%";
+});
+reviewerInput.addEventListener("change", () => {
+  for (const v of state) if (v.label) v.reviewer = reviewerInput.value.trim() || v.reviewer;
+  save();
+});
+notesInput.addEventListener("input", () => {
+  current().notes = notesInput.value;
+  save();
+});
+document.addEventListener("keydown", event => {
+  if (["INPUT", "TEXTAREA", "SELECT"].includes(event.target.tagName)) return;
+  if (event.key === "ArrowLeft") { go(-1); event.preventDefault(); }
+  else if (event.key === "ArrowRight") { go(1); event.preventDefault(); }
+  else if (event.key.toLowerCase() === "z") setLabel("clean");
+  else if (event.key.toLowerCase() === "x") setLabel("defect");
+  else if (event.key.toLowerCase() === "c") setLabel("unsure");
+});
+
+el("export").addEventListener("click", () => {
+  const reviewer = reviewerInput.value.trim() || null;
+  const views = state.map(v => ({ ...v, reviewer: v.reviewer || reviewer }));
+  const payload = {
+    schema_version: 1,
+    rubric: "truth/README.md",
+    exported_at: new Date().toISOString(),
+    views
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2) + "\n"], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "views_truth.json";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+
+el("import").addEventListener("change", event => {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(reader.result);
+      const views = parsed.views || parsed;
+      if (!sameIds(views)) throw new Error("视角列表与当前模板不一致");
+      state = views;
+      if (parsed.reviewer) reviewerInput.value = parsed.reviewer;
+      idx = Math.min(idx, VIEWS.length - 1);
+      save();
+      render();
+      setStatus("已导入");
+    } catch (err) {
+      setStatus("导入失败：" + err.message, true);
+    }
+  };
+  reader.readAsText(file);
+  event.target.value = "";
+});
+
+load();
+if (storeFailed) setStatus("浏览器拒绝了本地存储，请及时导出", true);
+render();
+</script>
+</body>
+</html>

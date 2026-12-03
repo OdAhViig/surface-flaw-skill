@@ -1,0 +1,3033 @@
+{
+  "schema_version": 1,
+  "idx": 134,
+  "views": [
+    {
+      "group_id": "item-p28",
+      "view": "view-01",
+      "image_path": "item-p28/view-01.png",
+      "label": "clean",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T11:57:14.483Z"
+    },
+    {
+      "group_id": "item-p16",
+      "view": "view-01",
+      "image_path": "item-p16/view-01.png",
+      "label": "clean",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T11:57:21.633Z"
+    },
+    {
+      "group_id": "item-p21",
+      "view": "view-01",
+      "image_path": "item-p21/view-01.png",
+      "label": "clean",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T11:57:27.468Z"
+    },
+    {
+      "group_id": "item-p26",
+      "view": "view-01",
+      "image_path": "item-p26/view-01.png",
+      "label": "clean",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T11:57:32.092Z"
+    },
+    {
+      "group_id": "item-p03",
+      "view": "view-01",
+      "image_path": "item-p03/view-01.png",
+      "label": "clean",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T11:57:37.147Z"
+    },
+    {
+      "group_id": "item-p03",
+      "view": "view-05",
+      "image_path": "item-p03/view-05.png",
+      "label": "clean",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T11:57:46.392Z"
+    },
+    {
+      "group_id": "item-p10",
+      "view": "view-02",
+      "image_path": "item-p10/view-02.png",
+      "label": "defect",
+      "defects": [
+        {
+          "type": "missing_material",
+          "point": [
+            473,
+            607
+          ],
+          "severity": "major",
+          "note": ""
+        }
+      ],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:08:54.873Z"
+    },
+    {
+      "group_id": "item-p26",
+      "view": "view-03",
+      "image_path": "item-p26/view-03.png",
+      "label": "defect",
+      "defects": [
+        {
+          "type": "missing_material",
+          "point": [
+            540,
+            653
+          ],
+          "severity": "minor",
+          "note": ""
+        }
+      ],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:09:07.859Z"
+    },
+    {
+      "group_id": "item-p03",
+      "view": "view-03",
+      "image_path": "item-p03/view-03.png",
+      "label": "clean",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T11:58:27.975Z"
+    },
+    {
+      "group_id": "item-p03",
+      "view": "view-02",
+      "image_path": "item-p03/view-02.png",
+      "label": "clean",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T11:58:30.900Z"
+    },
+    {
+      "group_id": "item-p10",
+      "view": "view-01",
+      "image_path": "item-p10/view-01.png",
+      "label": "defect",
+      "defects": [
+        {
+          "type": "missing_material",
+          "point": [
+            590,
+            658
+          ],
+          "severity": "minor",
+          "note": ""
+        }
+      ],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:09:17.685Z"
+    },
+    {
+      "group_id": "item-p03",
+      "view": "view-04",
+      "image_path": "item-p03/view-04.png",
+      "label": "clean",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T11:59:02.792Z"
+    },
+    {
+      "group_id": "item-p26",
+      "view": "view-05",
+      "image_path": "item-p26/view-05.png",
+      "label": "defect",
+      "defects": [
+        {
+          "type": "missing_material",
+          "point": [
+            468,
+            581
+          ],
+          "severity": "minor",
+          "note": ""
+        }
+      ],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:18:58.761Z"
+    },
+    {
+      "group_id": "item-p26",
+      "view": "view-02",
+      "image_path": "item-p26/view-02.png",
+      "label": "defect",
+      "defects": [
+        {
+          "type": "missing_material",
+          "point": [
+            587,
+            490
+          ],
+          "severity": "minor",
+          "note": ""
+        }
+      ],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:19:04.979Z"
+    },
+    {
+      "group_id": "item-p21",
+      "view": "view-03",
+      "image_path": "item-p21/view-03.png",
+      "label": "unsure",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T11:59:27.830Z"
+    },
+    {
+      "group_id": "item-p16",
+      "view": "view-04",
+      "image_path": "item-p16/view-04.png",
+      "label": "clean",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T11:59:32.453Z"
+    },
+    {
+      "group_id": "item-p28",
+      "view": "view-02",
+      "image_path": "item-p28/view-02.png",
+      "label": "clean",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T11:59:35.196Z"
+    },
+    {
+      "group_id": "item-p28",
+      "view": "view-03",
+      "image_path": "item-p28/view-03.png",
+      "label": "clean",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T11:59:37.225Z"
+    },
+    {
+      "group_id": "item-p21",
+      "view": "view-04",
+      "image_path": "item-p21/view-04.png",
+      "label": "unsure",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T11:59:40.400Z"
+    },
+    {
+      "group_id": "item-p16",
+      "view": "view-03",
+      "image_path": "item-p16/view-03.png",
+      "label": "clean",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T11:59:42.712Z"
+    },
+    {
+      "group_id": "item-p28",
+      "view": "view-04",
+      "image_path": "item-p28/view-04.png",
+      "label": "clean",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T11:59:44.740Z"
+    },
+    {
+      "group_id": "item-p16",
+      "view": "view-05",
+      "image_path": "item-p16/view-05.png",
+      "label": "clean",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T11:59:46.886Z"
+    },
+    {
+      "group_id": "item-p05",
+      "view": "view-01",
+      "image_path": "item-p05/view-01.png",
+      "label": "unsure",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T11:59:52.521Z"
+    },
+    {
+      "group_id": "item-p30",
+      "view": "view-01",
+      "image_path": "item-p30/view-01.png",
+      "label": "clean",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T11:59:54.966Z"
+    },
+    {
+      "group_id": "item-p26",
+      "view": "view-04",
+      "image_path": "item-p26/view-04.png",
+      "label": "defect",
+      "defects": [
+        {
+          "type": "missing_material",
+          "point": [
+            670,
+            532
+          ],
+          "severity": "minor",
+          "note": ""
+        }
+      ],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:19:18.680Z"
+    },
+    {
+      "group_id": "item-p16",
+      "view": "view-02",
+      "image_path": "item-p16/view-02.png",
+      "label": "clean",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:19:26.268Z"
+    },
+    {
+      "group_id": "item-p21",
+      "view": "view-05",
+      "image_path": "item-p21/view-05.png",
+      "label": "unsure",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:19:28.355Z"
+    },
+    {
+      "group_id": "item-p21",
+      "view": "view-02",
+      "image_path": "item-p21/view-02.png",
+      "label": "unsure",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:19:29.698Z"
+    },
+    {
+      "group_id": "item-p04",
+      "view": "view-01",
+      "image_path": "item-p04/view-01.png",
+      "label": "unsure",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:19:32.835Z"
+    },
+    {
+      "group_id": "item-p18",
+      "view": "view-01",
+      "image_path": "item-p18/view-01.png",
+      "label": "clean",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:19:35.794Z"
+    },
+    {
+      "group_id": "item-p04",
+      "view": "view-03",
+      "image_path": "item-p04/view-03.png",
+      "label": "defect",
+      "defects": [
+        {
+          "type": "missing_material",
+          "point": [
+            422,
+            605
+          ],
+          "severity": "minor",
+          "note": ""
+        }
+      ],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:19:43.720Z"
+    },
+    {
+      "group_id": "item-p19",
+      "view": "view-05",
+      "image_path": "item-p19/view-05.png",
+      "label": "defect",
+      "defects": [
+        {
+          "type": "scratch",
+          "point": [
+            1098,
+            360
+          ],
+          "severity": "major",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1057,
+            443
+          ],
+          "severity": "major",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1064,
+            537
+          ],
+          "severity": "major",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1230,
+            601
+          ],
+          "severity": "major",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1165,
+            721
+          ],
+          "severity": "major",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1239,
+            1341
+          ],
+          "severity": "minor",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1310,
+            1155
+          ],
+          "severity": "minor",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1266,
+            1026
+          ],
+          "severity": "minor",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1086,
+            932
+          ],
+          "severity": "minor",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1050,
+            1015
+          ],
+          "severity": "minor",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1297,
+            1268
+          ],
+          "severity": "minor",
+          "note": ""
+        }
+      ],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:20:15.810Z"
+    },
+    {
+      "group_id": "item-p19",
+      "view": "view-04",
+      "image_path": "item-p19/view-04.png",
+      "label": "defect",
+      "defects": [
+        {
+          "type": "scratch",
+          "point": [
+            853,
+            968
+          ],
+          "severity": "minor",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            922,
+            1080
+          ],
+          "severity": "minor",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1052,
+            1125
+          ],
+          "severity": "minor",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1156,
+            923
+          ],
+          "severity": "minor",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1167,
+            1166
+          ],
+          "severity": "minor",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1486,
+            1105
+          ],
+          "severity": "major",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1625,
+            1255
+          ],
+          "severity": "major",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1667,
+            1119
+          ],
+          "severity": "major",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1755,
+            1139
+          ],
+          "severity": "major",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1869,
+            1206
+          ],
+          "severity": "major",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1784,
+            1026
+          ],
+          "severity": "major",
+          "note": ""
+        }
+      ],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:20:47.767Z"
+    },
+    {
+      "group_id": "item-p19",
+      "view": "view-01",
+      "image_path": "item-p19/view-01.png",
+      "label": "defect",
+      "defects": [
+        {
+          "type": "scratch",
+          "point": [
+            189,
+            970
+          ],
+          "severity": "major",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            227,
+            1193
+          ],
+          "severity": "major",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            317,
+            1047
+          ],
+          "severity": "major",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            427,
+            1004
+          ],
+          "severity": "major",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            501,
+            879
+          ],
+          "severity": "major",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            662,
+            970
+          ],
+          "severity": "major",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1039,
+            940
+          ],
+          "severity": "minor",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1153,
+            983
+          ],
+          "severity": "minor",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1043,
+            1182
+          ],
+          "severity": "minor",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1319,
+            918
+          ],
+          "severity": "minor",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1412,
+            1017
+          ],
+          "severity": "minor",
+          "note": ""
+        }
+      ],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:21:06.788Z"
+    },
+    {
+      "group_id": "item-p11",
+      "view": "view-02",
+      "image_path": "item-p11/view-02.png",
+      "label": "defect",
+      "defects": [
+        {
+          "type": "scratch",
+          "point": [
+            1061,
+            475
+          ],
+          "severity": "major",
+          "note": ""
+        }
+      ],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:21:15.367Z"
+    },
+    {
+      "group_id": "item-p19",
+      "view": "view-02",
+      "image_path": "item-p19/view-02.png",
+      "label": "defect",
+      "defects": [
+        {
+          "type": "scratch",
+          "point": [
+            1129,
+            1404
+          ],
+          "severity": "major",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1025,
+            1552
+          ],
+          "severity": "major",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1234,
+            1639
+          ],
+          "severity": "major",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1191,
+            1774
+          ],
+          "severity": "major",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1153,
+            1906
+          ],
+          "severity": "major",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1369,
+            1854
+          ],
+          "severity": "major",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1026,
+            1058
+          ],
+          "severity": "minor",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            987,
+            919
+          ],
+          "severity": "minor",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1243,
+            1074
+          ],
+          "severity": "minor",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1071,
+            757
+          ],
+          "severity": "minor",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1034,
+            816
+          ],
+          "severity": "minor",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            985,
+            323
+          ],
+          "severity": "minor",
+          "note": ""
+        }
+      ],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:21:33.358Z"
+    },
+    {
+      "group_id": "item-p11",
+      "view": "view-03",
+      "image_path": "item-p11/view-03.png",
+      "label": "defect",
+      "defects": [
+        {
+          "type": "scratch",
+          "point": [
+            1195,
+            666
+          ],
+          "severity": "major",
+          "note": ""
+        }
+      ],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:21:39.542Z"
+    },
+    {
+      "group_id": "item-p19",
+      "view": "view-03",
+      "image_path": "item-p19/view-03.png",
+      "label": "defect",
+      "defects": [
+        {
+          "type": "scratch",
+          "point": [
+            283,
+            786
+          ],
+          "severity": "major",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            407,
+            887
+          ],
+          "severity": "major",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            326,
+            1019
+          ],
+          "severity": "major",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            593,
+            763
+          ],
+          "severity": "major",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            532,
+            949
+          ],
+          "severity": "major",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            766,
+            884
+          ],
+          "severity": "major",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1080,
+            940
+          ],
+          "severity": "minor",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1192,
+            978
+          ],
+          "severity": "minor",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1299,
+            999
+          ],
+          "severity": "minor",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1398,
+            1044
+          ],
+          "severity": "minor",
+          "note": ""
+        }
+      ],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:21:52.761Z"
+    },
+    {
+      "group_id": "item-p11",
+      "view": "view-05",
+      "image_path": "item-p11/view-05.png",
+      "label": "defect",
+      "defects": [
+        {
+          "type": "scratch",
+          "point": [
+            1065,
+            788
+          ],
+          "severity": "major",
+          "note": ""
+        }
+      ],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:22:00.659Z"
+    },
+    {
+      "group_id": "item-p11",
+      "view": "view-04",
+      "image_path": "item-p11/view-04.png",
+      "label": "defect",
+      "defects": [
+        {
+          "type": "scratch",
+          "point": [
+            906,
+            582
+          ],
+          "severity": "major",
+          "note": ""
+        }
+      ],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:22:02.837Z"
+    },
+    {
+      "group_id": "item-p11",
+      "view": "view-01",
+      "image_path": "item-p11/view-01.png",
+      "label": "defect",
+      "defects": [
+        {
+          "type": "scratch",
+          "point": [
+            1048,
+            873
+          ],
+          "severity": "major",
+          "note": ""
+        }
+      ],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:22:05.231Z"
+    },
+    {
+      "group_id": "item-p05",
+      "view": "view-02",
+      "image_path": "item-p05/view-02.png",
+      "label": "unsure",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:22:11.749Z"
+    },
+    {
+      "group_id": "item-p05",
+      "view": "view-04",
+      "image_path": "item-p05/view-04.png",
+      "label": "unsure",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:22:14.653Z"
+    },
+    {
+      "group_id": "item-p05",
+      "view": "view-05",
+      "image_path": "item-p05/view-05.png",
+      "label": "unsure",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:22:16.732Z"
+    },
+    {
+      "group_id": "item-p20",
+      "view": "view-01",
+      "image_path": "item-p20/view-01.png",
+      "label": "clean",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:22:21.708Z"
+    },
+    {
+      "group_id": "item-p22",
+      "view": "view-02",
+      "image_path": "item-p22/view-02.png",
+      "label": "clean",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:22:25.636Z"
+    },
+    {
+      "group_id": "item-p09",
+      "view": "view-02",
+      "image_path": "item-p09/view-02.png",
+      "label": "defect",
+      "defects": [
+        {
+          "type": "scratch",
+          "point": [
+            953,
+            671
+          ],
+          "severity": "minor",
+          "note": ""
+        }
+      ],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:24:09.866Z"
+    },
+    {
+      "group_id": "item-p08",
+      "view": "view-02",
+      "image_path": "item-p08/view-02.png",
+      "label": "defect",
+      "defects": [
+        {
+          "type": "contamination",
+          "point": [
+            1033,
+            1164
+          ],
+          "severity": "major",
+          "note": ""
+        }
+      ],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:23:04.339Z"
+    },
+    {
+      "group_id": "item-p22",
+      "view": "view-03",
+      "image_path": "item-p22/view-03.png",
+      "label": "clean",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:23:08.114Z"
+    },
+    {
+      "group_id": "item-p09",
+      "view": "view-05",
+      "image_path": "item-p09/view-05.png",
+      "label": "defect",
+      "defects": [
+        {
+          "type": "scratch",
+          "point": [
+            1091,
+            1367
+          ],
+          "severity": "minor",
+          "note": ""
+        }
+      ],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:24:18.196Z"
+    },
+    {
+      "group_id": "item-p08",
+      "view": "view-03",
+      "image_path": "item-p08/view-03.png",
+      "label": "defect",
+      "defects": [
+        {
+          "type": "contamination",
+          "point": [
+            764,
+            954
+          ],
+          "severity": "major",
+          "note": ""
+        }
+      ],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:23:12.503Z"
+    },
+    {
+      "group_id": "item-p09",
+      "view": "view-03",
+      "image_path": "item-p09/view-03.png",
+      "label": "defect",
+      "defects": [
+        {
+          "type": "scratch",
+          "point": [
+            1340,
+            1030
+          ],
+          "severity": "minor",
+          "note": ""
+        }
+      ],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:24:27.474Z"
+    },
+    {
+      "group_id": "item-p22",
+      "view": "view-04",
+      "image_path": "item-p22/view-04.png",
+      "label": "clean",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:24:32.343Z"
+    },
+    {
+      "group_id": "item-p08",
+      "view": "view-04",
+      "image_path": "item-p08/view-04.png",
+      "label": "defect",
+      "defects": [
+        {
+          "type": "contamination",
+          "point": [
+            1286,
+            1086
+          ],
+          "severity": "major",
+          "note": ""
+        }
+      ],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:23:18.107Z"
+    },
+    {
+      "group_id": "item-p22",
+      "view": "view-01",
+      "image_path": "item-p22/view-01.png",
+      "label": "clean",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:23:20.258Z"
+    },
+    {
+      "group_id": "item-p07",
+      "view": "view-01",
+      "image_path": "item-p07/view-01.png",
+      "label": "clean",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:23:23.162Z"
+    },
+    {
+      "group_id": "item-p23",
+      "view": "view-01",
+      "image_path": "item-p23/view-01.png",
+      "label": "clean",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:23:24.666Z"
+    },
+    {
+      "group_id": "item-p02",
+      "view": "view-01",
+      "image_path": "item-p02/view-01.png",
+      "label": "defect",
+      "defects": [
+        {
+          "type": "dent",
+          "point": [
+            704,
+            614
+          ],
+          "severity": "minor",
+          "note": ""
+        }
+      ],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:24:54.376Z"
+    },
+    {
+      "group_id": "item-p07",
+      "view": "view-04",
+      "image_path": "item-p07/view-04.png",
+      "label": "clean",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:23:26.946Z"
+    },
+    {
+      "group_id": "item-p12",
+      "view": "view-04",
+      "image_path": "item-p12/view-04.png",
+      "label": "clean",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:23:27.706Z"
+    },
+    {
+      "group_id": "item-p18",
+      "view": "view-04",
+      "image_path": "item-p18/view-04.png",
+      "label": "clean",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:23:28.393Z"
+    },
+    {
+      "group_id": "item-p24",
+      "view": "view-01",
+      "image_path": "item-p24/view-01.png",
+      "label": "clean",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:23:29.819Z"
+    },
+    {
+      "group_id": "item-p20",
+      "view": "view-03",
+      "image_path": "item-p20/view-03.png",
+      "label": "clean",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:23:30.785Z"
+    },
+    {
+      "group_id": "item-p20",
+      "view": "view-02",
+      "image_path": "item-p20/view-02.png",
+      "label": "clean",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:23:32.673Z"
+    },
+    {
+      "group_id": "item-p29",
+      "view": "view-05",
+      "image_path": "item-p29/view-05.png",
+      "label": "clean",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:23:36.850Z"
+    },
+    {
+      "group_id": "item-p22",
+      "view": "view-05",
+      "image_path": "item-p22/view-05.png",
+      "label": "clean",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:23:41.985Z"
+    },
+    {
+      "group_id": "item-p08",
+      "view": "view-05",
+      "image_path": "item-p08/view-05.png",
+      "label": "defect",
+      "defects": [
+        {
+          "type": "contamination",
+          "point": [
+            999,
+            755
+          ],
+          "severity": "major",
+          "note": ""
+        }
+      ],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:23:44.660Z"
+    },
+    {
+      "group_id": "item-p09",
+      "view": "view-04",
+      "image_path": "item-p09/view-04.png",
+      "label": "defect",
+      "defects": [
+        {
+          "type": "scratch",
+          "point": [
+            672,
+            965
+          ],
+          "severity": "minor",
+          "note": ""
+        }
+      ],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:25:17.255Z"
+    },
+    {
+      "group_id": "item-p09",
+      "view": "view-01",
+      "image_path": "item-p09/view-01.png",
+      "label": "defect",
+      "defects": [
+        {
+          "type": "scratch",
+          "point": [
+            1392,
+            965
+          ],
+          "severity": "minor",
+          "note": ""
+        }
+      ],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:25:20.480Z"
+    },
+    {
+      "group_id": "item-p08",
+      "view": "view-01",
+      "image_path": "item-p08/view-01.png",
+      "label": "defect",
+      "defects": [
+        {
+          "type": "contamination",
+          "point": [
+            730,
+            987
+          ],
+          "severity": "minor",
+          "note": ""
+        }
+      ],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:25:27.447Z"
+    },
+    {
+      "group_id": "item-p23",
+      "view": "view-05",
+      "image_path": "item-p23/view-05.png",
+      "label": "clean",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:25:32.541Z"
+    },
+    {
+      "group_id": "item-p30",
+      "view": "view-04",
+      "image_path": "item-p30/view-04.png",
+      "label": "defect",
+      "defects": [
+        {
+          "type": "scratch",
+          "point": [
+            642,
+            518
+          ],
+          "severity": "minor",
+          "note": ""
+        }
+      ],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:25:45.338Z"
+    },
+    {
+      "group_id": "item-p23",
+      "view": "view-04",
+      "image_path": "item-p23/view-04.png",
+      "label": "clean",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:25:47.700Z"
+    },
+    {
+      "group_id": "item-p02",
+      "view": "view-04",
+      "image_path": "item-p02/view-04.png",
+      "label": "defect",
+      "defects": [
+        {
+          "type": "dent",
+          "point": [
+            518,
+            548
+          ],
+          "severity": "minor",
+          "note": ""
+        }
+      ],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:25:53.601Z"
+    },
+    {
+      "group_id": "item-p29",
+      "view": "view-01",
+      "image_path": "item-p29/view-01.png",
+      "label": "clean",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:25:57.828Z"
+    },
+    {
+      "group_id": "item-p20",
+      "view": "view-05",
+      "image_path": "item-p20/view-05.png",
+      "label": "clean",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:26:01.076Z"
+    },
+    {
+      "group_id": "item-p24",
+      "view": "view-04",
+      "image_path": "item-p24/view-04.png",
+      "label": "clean",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:26:02.916Z"
+    },
+    {
+      "group_id": "item-p13",
+      "view": "view-01",
+      "image_path": "item-p13/view-01.png",
+      "label": "clean",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:26:09.451Z"
+    },
+    {
+      "group_id": "item-p05",
+      "view": "view-03",
+      "image_path": "item-p05/view-03.png",
+      "label": "clean",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:26:12.524Z"
+    },
+    {
+      "group_id": "item-p30",
+      "view": "view-05",
+      "image_path": "item-p30/view-05.png",
+      "label": "clean",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:26:16.445Z"
+    },
+    {
+      "group_id": "item-p12",
+      "view": "view-05",
+      "image_path": "item-p12/view-05.png",
+      "label": "clean",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:26:17.619Z"
+    },
+    {
+      "group_id": "item-p23",
+      "view": "view-02",
+      "image_path": "item-p23/view-02.png",
+      "label": "clean",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:26:18.419Z"
+    },
+    {
+      "group_id": "item-p07",
+      "view": "view-02",
+      "image_path": "item-p07/view-02.png",
+      "label": "clean",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:26:19.044Z"
+    },
+    {
+      "group_id": "item-p14",
+      "view": "view-01",
+      "image_path": "item-p14/view-01.png",
+      "label": "clean",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:26:20.691Z"
+    },
+    {
+      "group_id": "item-p13",
+      "view": "view-02",
+      "image_path": "item-p13/view-02.png",
+      "label": "clean",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:26:22.915Z"
+    },
+    {
+      "group_id": "item-p13",
+      "view": "view-04",
+      "image_path": "item-p13/view-04.png",
+      "label": "clean",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:26:24.483Z"
+    },
+    {
+      "group_id": "item-p14",
+      "view": "view-03",
+      "image_path": "item-p14/view-03.png",
+      "label": "defect",
+      "defects": [
+        {
+          "type": "contamination",
+          "point": [
+            477,
+            497
+          ],
+          "severity": "minor",
+          "note": ""
+        }
+      ],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:26:36.349Z"
+    },
+    {
+      "group_id": "item-p29",
+      "view": "view-03",
+      "image_path": "item-p29/view-03.png",
+      "label": "clean",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:26:40.059Z"
+    },
+    {
+      "group_id": "item-p20",
+      "view": "view-04",
+      "image_path": "item-p20/view-04.png",
+      "label": "clean",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:26:41.594Z"
+    },
+    {
+      "group_id": "item-p14",
+      "view": "view-02",
+      "image_path": "item-p14/view-02.png",
+      "label": "clean",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:26:45.786Z"
+    },
+    {
+      "group_id": "item-p29",
+      "view": "view-04",
+      "image_path": "item-p29/view-04.png",
+      "label": "clean",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:26:46.938Z"
+    },
+    {
+      "group_id": "item-p29",
+      "view": "view-02",
+      "image_path": "item-p29/view-02.png",
+      "label": "clean",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:26:47.836Z"
+    },
+    {
+      "group_id": "item-p30",
+      "view": "view-02",
+      "image_path": "item-p30/view-02.png",
+      "label": "defect",
+      "defects": [
+        {
+          "type": "scratch",
+          "point": [
+            629,
+            445
+          ],
+          "severity": "minor",
+          "note": ""
+        }
+      ],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:26:54.522Z"
+    },
+    {
+      "group_id": "item-p25",
+      "view": "view-02",
+      "image_path": "item-p25/view-02.png",
+      "label": "defect",
+      "defects": [
+        {
+          "type": "scuff",
+          "point": [
+            622,
+            569
+          ],
+          "severity": "major",
+          "note": ""
+        }
+      ],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:27:02.287Z"
+    },
+    {
+      "group_id": "item-p12",
+      "view": "view-01",
+      "image_path": "item-p12/view-01.png",
+      "label": "clean",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:27:04.581Z"
+    },
+    {
+      "group_id": "item-p12",
+      "view": "view-03",
+      "image_path": "item-p12/view-03.png",
+      "label": "clean",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:27:05.714Z"
+    },
+    {
+      "group_id": "item-p07",
+      "view": "view-03",
+      "image_path": "item-p07/view-03.png",
+      "label": "clean",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:27:06.522Z"
+    },
+    {
+      "group_id": "item-p18",
+      "view": "view-03",
+      "image_path": "item-p18/view-03.png",
+      "label": "clean",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:27:07.113Z"
+    },
+    {
+      "group_id": "item-p02",
+      "view": "view-03",
+      "image_path": "item-p02/view-03.png",
+      "label": "defect",
+      "defects": [
+        {
+          "type": "dent",
+          "point": [
+            689,
+            622
+          ],
+          "severity": "minor",
+          "note": ""
+        }
+      ],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:27:15.954Z"
+    },
+    {
+      "group_id": "item-p12",
+      "view": "view-02",
+      "image_path": "item-p12/view-02.png",
+      "label": "clean",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:27:17.794Z"
+    },
+    {
+      "group_id": "item-p18",
+      "view": "view-02",
+      "image_path": "item-p18/view-02.png",
+      "label": "clean",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:27:18.449Z"
+    },
+    {
+      "group_id": "item-p24",
+      "view": "view-03",
+      "image_path": "item-p24/view-03.png",
+      "label": "clean",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:27:19.369Z"
+    },
+    {
+      "group_id": "item-p24",
+      "view": "view-02",
+      "image_path": "item-p24/view-02.png",
+      "label": "clean",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:27:20.105Z"
+    },
+    {
+      "group_id": "item-p13",
+      "view": "view-03",
+      "image_path": "item-p13/view-03.png",
+      "label": "clean",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:27:24.809Z"
+    },
+    {
+      "group_id": "item-p17",
+      "view": "view-03",
+      "image_path": "item-p17/view-03.png",
+      "label": "defect",
+      "defects": [
+        {
+          "type": "scratch",
+          "point": [
+            696,
+            895
+          ],
+          "severity": "minor",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            938,
+            844
+          ],
+          "severity": "minor",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1098,
+            1028
+          ],
+          "severity": "minor",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1118,
+            873
+          ],
+          "severity": "minor",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1360,
+            965
+          ],
+          "severity": "major",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1555,
+            1055
+          ],
+          "severity": "major",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1768,
+            1072
+          ],
+          "severity": "major",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1674,
+            1007
+          ],
+          "severity": "major",
+          "note": ""
+        }
+      ],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:27:42.640Z"
+    },
+    {
+      "group_id": "item-p04",
+      "view": "view-02",
+      "image_path": "item-p04/view-02.png",
+      "label": "defect",
+      "defects": [
+        {
+          "type": "missing_material",
+          "point": [
+            486,
+            718
+          ],
+          "severity": "minor",
+          "note": ""
+        }
+      ],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:27:51.552Z"
+    },
+    {
+      "group_id": "item-p25",
+      "view": "view-01",
+      "image_path": "item-p25/view-01.png",
+      "label": "defect",
+      "defects": [
+        {
+          "type": "scuff",
+          "point": [
+            593,
+            497
+          ],
+          "severity": "major",
+          "note": ""
+        }
+      ],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:27:59.633Z"
+    },
+    {
+      "group_id": "item-p23",
+      "view": "view-03",
+      "image_path": "item-p23/view-03.png",
+      "label": "clean",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:28:04.759Z"
+    },
+    {
+      "group_id": "item-p27",
+      "view": "view-03",
+      "image_path": "item-p27/view-03.png",
+      "label": "defect",
+      "defects": [
+        {
+          "type": "scratch",
+          "point": [
+            1230,
+            842
+          ],
+          "severity": "major",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1497,
+            660
+          ],
+          "severity": "major",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1402,
+            788
+          ],
+          "severity": "major",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            898,
+            1053
+          ],
+          "severity": "minor",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1052,
+            951
+          ],
+          "severity": "minor",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1131,
+            1109
+          ],
+          "severity": "minor",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            956,
+            987
+          ],
+          "severity": "minor",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1192,
+            731
+          ],
+          "severity": "minor",
+          "note": ""
+        }
+      ],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:29:56.736Z"
+    },
+    {
+      "group_id": "item-p17",
+      "view": "view-04",
+      "image_path": "item-p17/view-04.png",
+      "label": "defect",
+      "defects": [
+        {
+          "type": "scratch",
+          "point": [
+            1156,
+            1160
+          ],
+          "severity": "minor",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1400,
+            1203
+          ],
+          "severity": "minor",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1454,
+            1059
+          ],
+          "severity": "minor",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1180,
+            1019
+          ],
+          "severity": "minor",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            312,
+            898
+          ],
+          "severity": "major",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            503,
+            898
+          ],
+          "severity": "major",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            424,
+            1086
+          ],
+          "severity": "major",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            635,
+            1014
+          ],
+          "severity": "major",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            855,
+            1066
+          ],
+          "severity": "major",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            819,
+            1207
+          ],
+          "severity": "major",
+          "note": ""
+        }
+      ],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:29:47.342Z"
+    },
+    {
+      "group_id": "item-p17",
+      "view": "view-01",
+      "image_path": "item-p17/view-01.png",
+      "label": "defect",
+      "defects": [
+        {
+          "type": "scratch",
+          "point": [
+            1387,
+            915
+          ],
+          "severity": "major",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1631,
+            906
+          ],
+          "severity": "major",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1791,
+            869
+          ],
+          "severity": "major",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1750,
+            1064
+          ],
+          "severity": "major",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1918,
+            938
+          ],
+          "severity": "major",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1030,
+            1050
+          ],
+          "severity": "minor",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1077,
+            886
+          ],
+          "severity": "minor",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            862,
+            880
+          ],
+          "severity": "minor",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            783,
+            860
+          ],
+          "severity": "minor",
+          "note": ""
+        }
+      ],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:28:59.090Z"
+    },
+    {
+      "group_id": "item-p30",
+      "view": "view-03",
+      "image_path": "item-p30/view-03.png",
+      "label": "defect",
+      "defects": [
+        {
+          "type": "scratch",
+          "point": [
+            568,
+            572
+          ],
+          "severity": "minor",
+          "note": ""
+        }
+      ],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:29:03.197Z"
+    },
+    {
+      "group_id": "item-p02",
+      "view": "view-02",
+      "image_path": "item-p02/view-02.png",
+      "label": "defect",
+      "defects": [
+        {
+          "type": "dent",
+          "point": [
+            615,
+            512
+          ],
+          "severity": "minor",
+          "note": ""
+        }
+      ],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:29:09.449Z"
+    },
+    {
+      "group_id": "item-p14",
+      "view": "view-05",
+      "image_path": "item-p14/view-05.png",
+      "label": "clean",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:29:15.589Z"
+    },
+    {
+      "group_id": "item-p27",
+      "view": "view-05",
+      "image_path": "item-p27/view-05.png",
+      "label": "defect",
+      "defects": [
+        {
+          "type": "scratch",
+          "point": [
+            1091,
+            1046
+          ],
+          "severity": "minor",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1102,
+            831
+          ],
+          "severity": "minor",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1028,
+            767
+          ],
+          "severity": "minor",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1416,
+            1210
+          ],
+          "severity": "major",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1566,
+            1406
+          ],
+          "severity": "major",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1721,
+            1487
+          ],
+          "severity": "major",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1602,
+            1533
+          ],
+          "severity": "major",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1766,
+            1596
+          ],
+          "severity": "major",
+          "note": ""
+        }
+      ],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:29:32.012Z"
+    },
+    {
+      "group_id": "item-p27",
+      "view": "view-02",
+      "image_path": "item-p27/view-02.png",
+      "label": "defect",
+      "defects": [
+        {
+          "type": "scratch",
+          "point": [
+            869,
+            877
+          ],
+          "severity": "major",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            747,
+            644
+          ],
+          "severity": "major",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            752,
+            519
+          ],
+          "severity": "major",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            582,
+            564
+          ],
+          "severity": "major",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            595,
+            424
+          ],
+          "severity": "major",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            794,
+            851
+          ],
+          "severity": "major",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1196,
+            1040
+          ],
+          "severity": "minor",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1191,
+            1280
+          ],
+          "severity": "minor",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1279,
+            1334
+          ],
+          "severity": "minor",
+          "note": ""
+        }
+      ],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:30:07.278Z"
+    },
+    {
+      "group_id": "item-p17",
+      "view": "view-05",
+      "image_path": "item-p17/view-05.png",
+      "label": "defect",
+      "defects": [
+        {
+          "type": "scratch",
+          "point": [
+            1320,
+            1054
+          ],
+          "severity": "minor",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1308,
+            865
+          ],
+          "severity": "minor",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1113,
+            726
+          ],
+          "severity": "minor",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1149,
+            1019
+          ],
+          "severity": "major",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1335,
+            1337
+          ],
+          "severity": "major",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1431,
+            1389
+          ],
+          "severity": "major",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1308,
+            1577
+          ],
+          "severity": "major",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1274,
+            1681
+          ],
+          "severity": "major",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1434,
+            1734
+          ],
+          "severity": "major",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1320,
+            1853
+          ],
+          "severity": "major",
+          "note": ""
+        }
+      ],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:30:23.971Z"
+    },
+    {
+      "group_id": "item-p27",
+      "view": "view-01",
+      "image_path": "item-p27/view-01.png",
+      "label": "defect",
+      "defects": [
+        {
+          "type": "scratch",
+          "point": [
+            1266,
+            798
+          ],
+          "severity": "major",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1461,
+            645
+          ],
+          "severity": "major",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1564,
+            473
+          ],
+          "severity": "major",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1647,
+            659
+          ],
+          "severity": "major",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1743,
+            518
+          ],
+          "severity": "major",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1082,
+            1147
+          ],
+          "severity": "major",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1214,
+            676
+          ],
+          "severity": "minor",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            985,
+            970
+          ],
+          "severity": "minor",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            902,
+            1061
+          ],
+          "severity": "minor",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            819,
+            1140
+          ],
+          "severity": "minor",
+          "note": ""
+        }
+      ],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:30:40.049Z"
+    },
+    {
+      "group_id": "item-p14",
+      "view": "view-04",
+      "image_path": "item-p14/view-04.png",
+      "label": "clean",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:30:43.690Z"
+    },
+    {
+      "group_id": "item-p01",
+      "view": "view-04",
+      "image_path": "item-p01/view-04.png",
+      "label": "clean",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:30:47.938Z"
+    },
+    {
+      "group_id": "item-p27",
+      "view": "view-04",
+      "image_path": "item-p27/view-04.png",
+      "label": "defect",
+      "defects": [
+        {
+          "type": "scratch",
+          "point": [
+            1340,
+            1028
+          ],
+          "severity": "minor",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1400,
+            943
+          ],
+          "severity": "minor",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1203,
+            1104
+          ],
+          "severity": "minor",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1290,
+            817
+          ],
+          "severity": "minor",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1059,
+            1373
+          ],
+          "severity": "minor",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            640,
+            1558
+          ],
+          "severity": "major",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            727,
+            1524
+          ],
+          "severity": "major",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            680,
+            1340
+          ],
+          "severity": "major",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            795,
+            1327
+          ],
+          "severity": "major",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1021,
+            1258
+          ],
+          "severity": "major",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1131,
+            961
+          ],
+          "severity": "major",
+          "note": ""
+        }
+      ],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:31:02.662Z"
+    },
+    {
+      "group_id": "item-p17",
+      "view": "view-02",
+      "image_path": "item-p17/view-02.png",
+      "label": "defect",
+      "defects": [
+        {
+          "type": "scratch",
+          "point": [
+            934,
+            419
+          ],
+          "severity": "major",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            967,
+            358
+          ],
+          "severity": "major",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1079,
+            488
+          ],
+          "severity": "major",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1006,
+            573
+          ],
+          "severity": "major",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            886,
+            695
+          ],
+          "severity": "major",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            999,
+            742
+          ],
+          "severity": "major",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1171,
+            1074
+          ],
+          "severity": "major",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            956,
+            998
+          ],
+          "severity": "minor",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            981,
+            1221
+          ],
+          "severity": "minor",
+          "note": ""
+        },
+        {
+          "type": "scratch",
+          "point": [
+            1158,
+            1353
+          ],
+          "severity": "minor",
+          "note": ""
+        }
+      ],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:31:14.516Z"
+    },
+    {
+      "group_id": "item-p06",
+      "view": "view-03",
+      "image_path": "item-p06/view-03.png",
+      "label": "clean",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:31:16.633Z"
+    },
+    {
+      "group_id": "item-p06",
+      "view": "view-02",
+      "image_path": "item-p06/view-02.png",
+      "label": "clean",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:31:19.176Z"
+    },
+    {
+      "group_id": "item-p01",
+      "view": "view-03",
+      "image_path": "item-p01/view-03.png",
+      "label": "clean",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:31:20.073Z"
+    },
+    {
+      "group_id": "item-p15",
+      "view": "view-04",
+      "image_path": "item-p15/view-04.png",
+      "label": "clean",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:31:20.809Z"
+    },
+    {
+      "group_id": "item-p15",
+      "view": "view-02",
+      "image_path": "item-p15/view-02.png",
+      "label": "clean",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:31:21.840Z"
+    },
+    {
+      "group_id": "item-p15",
+      "view": "view-03",
+      "image_path": "item-p15/view-03.png",
+      "label": "clean",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:31:22.632Z"
+    },
+    {
+      "group_id": "item-p06",
+      "view": "view-05",
+      "image_path": "item-p06/view-05.png",
+      "label": "clean",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:31:23.344Z"
+    },
+    {
+      "group_id": "item-p06",
+      "view": "view-04",
+      "image_path": "item-p06/view-04.png",
+      "label": "clean",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:31:24.104Z"
+    },
+    {
+      "group_id": "item-p01",
+      "view": "view-01",
+      "image_path": "item-p01/view-01.png",
+      "label": "clean",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:31:26.065Z"
+    },
+    {
+      "group_id": "item-p01",
+      "view": "view-02",
+      "image_path": "item-p01/view-02.png",
+      "label": "clean",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:31:27.264Z"
+    },
+    {
+      "group_id": "item-p06",
+      "view": "view-01",
+      "image_path": "item-p06/view-01.png",
+      "label": "clean",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:31:28.040Z"
+    },
+    {
+      "group_id": "item-p15",
+      "view": "view-01",
+      "image_path": "item-p15/view-01.png",
+      "label": "clean",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:31:28.664Z"
+    },
+    {
+      "group_id": "item-p01",
+      "view": "view-05",
+      "image_path": "item-p01/view-05.png",
+      "label": "clean",
+      "defects": [],
+      "notes": "",
+      "reviewer": null,
+      "reviewed_at": "2026-12-03T12:31:29.256Z"
+    }
+  ]
+}

@@ -14,5 +14,8 @@ __pycache__/
 # 运行产物
 runs/
 
+# 本地实验件（worktree/patch/对比脚本），按交接说明不入库
+.claude/
+
 # macOS
 .DS_Store

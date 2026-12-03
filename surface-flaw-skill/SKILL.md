@@ -419,9 +419,12 @@ reported. `unjudgeable` is not "no defect".
 
 ## Limits (v0)
 
-- Tested on four development groups (`item-p17`, `item-p27`, `item-p02`,
-  `item-p12`) and six hold-out groups (`p04`, `p08`, `p10`, `p11`, `p13`,
-  `p16`), not all 30.
+- Full end-to-end runs (judge + finalize) are tested on four development groups
+  (`item-p17`, `item-p27`, `item-p02`, `item-p12`) and six hold-out groups
+  (`p04`, `p08`, `p10`, `p11`, `p13`, `p16`). Inventory, segmentation, and
+  candidate generation (including auto-proposal) have been run on all 30 groups
+  (135 views, 636 candidates), but the 30-group candidate set has not been
+  judged end-to-end.
 - The known faint bright scratch on `item-p11` is still missed by the base line
   threshold alone: its tophat response fluctuates around the 99.3 percentile
   and breaks into sub-threshold fragments. A global low-threshold
