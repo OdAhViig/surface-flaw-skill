@@ -449,6 +449,12 @@ reported. `unjudgeable` is not "no defect".
   0.34-1.08 D^2 (a "line" spanning the whole plate), and with sane size caps the
   honest gain was +5 points for +111 candidates. A stricter band-own threshold
   (99.5/99.8/99.0/98.5) gained zero points. The flag stays for reproducibility.
+- Mask hysteresis (`lab_distance.hysteresis`, **off**) is not enabled: it fixes the
+  small white parts (`p10` mask grows from the red cap to the whole body, D 135 ->
+  260) but makes every mask larger (median D +7.2%, 42 views > 15%), which widens
+  the 8% D boundary band: 791 candidates, 71/181 points, 39.23% recall vs
+  662 / 75 / 41.44% without it. A "more correct" mask is not automatically better
+  for the detector; the small-part misses sit on white/blue junctions.
 - Candidate geometry limits can be made object-relative (`scale.enabled`, **off by
   default** as of v0.6.3): `line.min_area`, `line.min_major_length`,
   `line.max_minor_length`, and `blob.min_area` shrink with object scale and are

@@ -22,7 +22,21 @@ IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tif", ".tiff"}
 
 DEFAULT_CONFIG: dict[str, Any] = {
     # All thresholds are starting values and must be calibrated later.
-    "lab_distance": {"chroma_weight": 2.0, "scale": 2.0, "min_threshold": 24.0},
+    "lab_distance": {
+        "chroma_weight": 2.0,
+        "scale": 2.0,
+        "min_threshold": 24.0,
+        # Hysteresis keeps the strong (coloured / shaded) regions as seeds and
+        # grows them into connected weak regions, so a white body next to a
+        # white background joins the object instead of being dropped (p10's mask
+        # went from the red cap only to the whole body, D 135 -> 260).
+        # Measured on the 30 groups (2026-12-05) and NOT enabled: masks grow by a
+        # median of +7.2% (42 views > 15%), the 8% D boundary band grows with
+        # them, and the result is 791 candidates (-4 truth points, 39.23% recall
+        # vs 662 / 41.44%). Correct-looking masks are not automatically better
+        # for the detector; the flag stays so the experiment is repeatable.
+        "hysteresis": {"enabled": False, "low_ratio": 0.45},
+    },
     "morphology": {"close_kernel": 9, "open_kernel": 5},
     "mask_qa": {
         "min_area_ratio": 0.002,
@@ -80,6 +94,21 @@ def segment_image(img: np.ndarray, config: dict[str, Any]) -> tuple[np.ndarray, 
     threshold = max(float(otsu), float(config["lab_distance"]["min_threshold"]))
 
     raw = (dist8 > threshold).astype(np.uint8) * 255
+    # Hysteresis: a white part on a white background differs from it only by
+    # shading, so the Otsu threshold keeps the coloured cap and drops the body
+    # (p10's mask covered only the red cap). Grow the strong regions into
+    # connected weak regions instead of lowering the threshold globally, which
+    # would also pull in background gradient everywhere.
+    hyst = config["lab_distance"].get("hysteresis") or {}
+    if hyst.get("enabled"):
+        low = max(1.0, threshold * float(hyst.get("low_ratio", 0.45)))
+        weak = (dist8 > low).astype(np.uint8)
+        n_weak, weak_labels = cv2.connectedComponents(weak, 8)
+        seeded = np.unique(weak_labels[raw > 0])
+        seeded = seeded[seeded > 0]
+        if seeded.size and n_weak > 1:
+            grown = np.isin(weak_labels, seeded).astype(np.uint8) * 255
+            raw = grown
     ck = int(config["morphology"]["close_kernel"])
     ok = int(config["morphology"]["open_kernel"])
     if ck > 0:
