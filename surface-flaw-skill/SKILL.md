@@ -10,8 +10,8 @@ description: >-
   finalize.
 compatibility: "Agent Skills open standard; Python 3.12+ (tested on 3.12.10); requires an image-reading host agent"
 metadata:
-  version: "0.6.0"
-  stage: "v0.6 script auto-proposals on by default for D >= 200"
+  version: "0.6.1"
+  stage: "v0.6.1 blob ROI measurement; auto-proposals on by default for D >= 200"
 allowed-tools: Bash, Read, Write
 ---
 
@@ -232,10 +232,21 @@ python3 surface-flaw-skill/scripts/propose.py \
 
 The script appends `-pN` candidates, rebuilds `questions.json` and the affected
 sheets, and leaves existing `-cN` ids and judgments untouched. A measured line
-uses `measure_status: roi_hough`; if no supported line is found, the candidate is
-`box_only`, has no measured area, and becomes `unjudgeable` under the tier rules.
-Re-running the command is idempotent: a proposal already covered by a candidate
-is skipped.
+uses `measure_status: roi_hough`. A `type_hint: blob` proposal is measured by
+Otsu brightness-difference segmentation inside its ROI: the image is split into
+dark and bright classes, and the connected component containing the box center
+(or the nearest, then largest valid one) is kept. The search is clipped to the
+object mask when the mask overlaps the ROI. When the mask has no pixel inside
+the ROI — typical for a missing-material void, which the background-difference
+mask excludes — the ROI itself bounds the search instead of returning no
+measurement. Components smaller than 0.5% or larger than 50% of the ROI, and
+components with too little contrast, are rejected. A blob measurement uses
+`measure_status: roi_blob` and reports `area_px`, `equivalent_diameter_px`,
+`width_px`, and the measured `bbox`; `mask_gate` records whether the object mask
+or the ROI alone constrained the search. If no valid component is found (for a
+line or a blob), the candidate is `box_only`, has no measured area, and becomes
+`unjudgeable` under the tier rules. Re-running the command is idempotent: a
+proposal already covered by a candidate is skipped.
 
 Judge every new `-pN` candidate exactly like a `-cN` candidate. A proposal is a
 localization hint, not a defect decision.
@@ -373,9 +384,9 @@ Each group report contains:
 - `pending[]`: unanswered candidates, only with `--allow-missing`.
 - `candidates.json` provenance: base candidates use `source: line_*` or
   `blob_*`; agent proposals use `source: agent_proposal`, `provenance: agent`,
-  and `measure_status: roi_hough | box_only`, with ids ending in `-pN`; script
-  auto-proposals use `source: auto_proposal`, `provenance: script`,
-  `measure_status: roi_hough`, and ids ending in `-aN`.
+  and `measure_status: roi_hough | roi_blob | box_only`, with ids ending in
+  `-pN`; script auto-proposals use `source: auto_proposal`,
+  `provenance: script`, `measure_status: roi_hough`, and ids ending in `-aN`.
 - `summary`: counts of `confirmed`, `below_threshold`, `unjudgeable`,
   `pending_confirmation`, rejected, and pending; `unjudgeable_views` with
   reasons.
@@ -424,18 +435,26 @@ reported. `unjudgeable` is not "no defect".
   on clean parts, so the default run needs those additions judged too. `p16`
   and other objects with `D < 200 px` are skipped because their auto candidates
   were pins; on those views a clean report still means "no candidate found",
-  not proof of no defect. A blob proposal on `p10` stays `box_only`.
+  not proof of no defect. On `p10` view-02 the object mask covers only the blue
+  cap, not the white body where the defect sits, so the blob proposal is
+  segmented against the ROI alone (`mask_gate: roi`). Its 110×110 ROI measures
+  5014 px (equivalent diameter 79.9 px, `size_ratio_blob` 0.60), enough to be
+  confirmed at confidence 0.65; see the over-measurement caveat below.
 - Neither proposal path is a detector. Step 2b depends on the host agent
   noticing the defect in the original view; step 1b finds line-like seeds with
   no semantics and therefore emits part edges, pins, and molded text as well as
   scratches. Both only localize; the crop must be judged. A proposal already
   covered by a candidate is skipped; a `box_only` proposal has no measured area
   and is `unjudgeable`. The rough box is trusted for localization, so a box on
-  the wrong feature can yield a real but irrelevant line. Only line proposals
-  are measured: blob proposals stay `box_only`. Hough returns the longest
-  supported segment, not the full collinear line, so a fragmented scratch can be
-  under-measured (`p11` view-02: 82.8 px) while a neighboring segment can be
-  over-measured (`p04`: 155.6 px auto vs 87.9 px agent proposal).
+  the wrong feature can yield a real but irrelevant line. Blob measurement has
+  the mirror weakness: it merges same-color material that touches the flaw, so
+  the reported area is an upper bound. On `p10` the dark component includes the
+  blue base next to the jagged white-material gap, not only the void. The object
+  mask does not fix this here because it is under-segmented (blue cap only), and
+  a mask that excludes the void itself cannot be used to clip it. Hough returns
+  the longest supported segment, not the full collinear line, so a fragmented
+  scratch can be under-measured (`p11` view-02: 82.8 px) while a neighboring
+  segment can be over-measured (`p04`: 155.6 px auto vs 87.9 px agent proposal).
 - Mask merging improves multi-part objects (e.g. `p16` `D` +0.8% to +6.0% on
   three views) but does not necessarily unlock more candidates on very small
   parts; the boundary band still erodes pins and thin appendages.
@@ -461,7 +480,7 @@ surface-flaw-skill/
     ├── segment.py       # object mask and mask QA
     ├── candidates.py    # line/blob candidates, crops, sheets, questions
     ├── auto_propose.py  # script-side local-z seeds + ROI measurement, merge -aN
-    ├── propose.py       # measure agent-proposed ROIs, merge -pN candidates
+    ├── propose.py       # measure agent ROIs (line Hough, blob Otsu), merge -pN
     ├── probe.py         # host image-reading handshake
     └── finalize.py      # judgments -> tiers, cross-view proposals, reports,
                          # annotations, reference score

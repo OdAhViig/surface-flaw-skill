@@ -3,7 +3,8 @@
 
 The deterministic stages can miss low-contrast defects. The host agent scans the
 original views and writes a rough box for every defect that has no candidate.
-This script measures each proposal inside its ROI (line morphology + Hough) and
+This script measures each proposal inside its ROI (line morphology + Hough for
+`type_hint: line`, Otsu brightness segmentation for `type_hint: blob`) and
 appends a candidate with `source: agent_proposal` and `provenance: agent`.
 Base candidate ids are preserved; proposals use a -pN suffix, so judgments
 already written for base candidates stay valid.
@@ -41,6 +42,18 @@ from candidates import (
 
 LINE_TYPES = {"scratch", "scuff", "crack"}
 BLOB_TYPES = {"chip", "missing_material", "dent", "contamination", "other", "blob"}
+
+# Blob proposals are measured by brightness-difference segmentation inside the
+# proposal ROI. Ratios are relative to the ROI area, so a component that fills
+# the whole ROI (e.g. the background) is rejected. The mask gate is used when
+# the object mask overlaps the ROI; a missing-material void is often excluded
+# from the mask itself, so an all-zero mask ROI falls back to the ROI alone.
+BLOB_MEASURE_DEFAULTS: dict[str, Any] = {
+    "min_area_ratio": 0.005,
+    "max_area_ratio": 0.50,
+    "mask_dilate_ratio": 0.05,
+    "min_contrast": 5.0,
+}
 
 
 def load_json(path: Path) -> Any:
@@ -171,6 +184,122 @@ def measure_line(
                 if best is None or rank > best[0]:
                     best = (rank, candidate)
     return best[1] if best else None
+
+
+def _blob_search_gates(
+    roi_mask: np.ndarray, roi_shape: tuple[int, int], config: dict[str, Any]
+) -> list[tuple[str, np.ndarray]]:
+    """Return (gate_name, usable_pixels) pairs, most specific first.
+
+    The object mask is the preferred gate. If it has no pixel inside the ROI
+    (typical for a missing-material void, which the background-difference mask
+    excludes), fall back to the ROI itself instead of returning no measurement.
+    """
+    gates: list[tuple[str, np.ndarray]] = []
+    if np.any(roi_mask):
+        side = max(1, int(round(float(config["mask_dilate_ratio"]) * max(roi_shape))))
+        kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * side + 1, 2 * side + 1))
+        dilated = cv2.dilate(roi_mask.astype(np.uint8), kernel) > 0
+        gates.append(("mask", dilated))
+    gates.append(("roi", np.ones(roi_shape, dtype=bool)))
+    return gates
+
+
+def measure_blob(
+    gray: np.ndarray,
+    mask: np.ndarray,
+    bbox: list[int],
+    config: dict[str, Any],
+) -> dict[str, Any] | None:
+    """Segment the defect blob inside the proposal ROI by Otsu brightness split.
+
+    The agent box only localizes the flaw; the measured geometry comes from the
+    connected component that contains (or is closest to) the box center. Areas
+    outside ``min_area_ratio``..``max_area_ratio`` of the ROI are discarded so a
+    background segment cannot be reported as a blob. Returns original-image
+    coordinates, or None when the ROI has no valid component (box-only fallback).
+    """
+    cfg = dict(BLOB_MEASURE_DEFAULTS)
+    cfg.update(config.get("blob_measure") or {})
+
+    x, y, w, h = bbox
+    x0, y0 = max(0, x), max(0, y)
+    x1, y1 = min(gray.shape[1], x + w), min(gray.shape[0], y + h)
+    roi = gray[y0:y1, x0:x1]
+    if roi.size == 0:
+        return None
+    roi_mask = mask[y0:y1, x0:x1] > 0
+    roi_area = float(roi.size)
+    min_area = float(cfg["min_area_ratio"]) * roi_area
+    max_area = float(cfg["max_area_ratio"]) * roi_area
+
+    threshold, _ = cv2.threshold(roi, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+    binaries = (
+        ("dark", roi < threshold),
+        ("bright", roi >= threshold),
+    )
+    center = (float(h) / 2.0, float(w) / 2.0)  # (row, col) in ROI coordinates
+
+    best: tuple[tuple[Any, ...], str, str, np.ndarray, float] | None = None
+    for gate_name, gate in _blob_search_gates(roi_mask, roi.shape, cfg):
+        gate_values = roi[gate]
+        if gate_values.size == 0:
+            continue
+        background = float(np.median(gate_values))
+        for polarity, binary in binaries:
+            labels_count, labels, stats, centroids = cv2.connectedComponentsWithStats(
+                (binary & gate).astype(np.uint8), connectivity=8
+            )
+            for index in range(1, labels_count):
+                area = float(stats[index, cv2.CC_STAT_AREA])
+                if area < min_area or area > max_area:
+                    continue
+                comp = labels == index
+                comp_values = roi[comp]
+                contrast = abs(float(np.mean(comp_values)) - background)
+                if contrast < float(cfg["min_contrast"]):
+                    continue
+                cy, cx = center
+                ri, ci = int(round(cy)), int(round(cx))
+                contains = bool(
+                    0 <= ri < comp.shape[0] and 0 <= ci < comp.shape[1] and comp[ri, ci]
+                )
+                if contains:
+                    distance = 0.0
+                else:
+                    comp_rows, comp_cols = np.nonzero(comp)
+                    distance = float(
+                        np.min(np.hypot(comp_rows - cy, comp_cols - cx))
+                    )
+                gate_rank = 0 if gate_name == "mask" else 1
+                rank = (0 if contains else 1, gate_rank, distance, -area)
+                if best is None or rank < best[0]:
+                    best = (rank, gate_name, polarity, comp, contrast)
+
+    if best is None:
+        return None
+    _, gate_name, polarity, comp, contrast = best
+    comp_rows, comp_cols = np.nonzero(comp)
+    bx0, bx1 = int(comp_cols.min()), int(comp_cols.max()) + 1
+    by0, by1 = int(comp_rows.min()), int(comp_rows.max()) + 1
+    area = int(comp.sum())
+    comp_w, comp_h = bx1 - bx0, by1 - by0
+    equivalent_diameter = math.sqrt(4.0 * area / math.pi)
+    return {
+        "bbox": [x0 + bx0, y0 + by0, comp_w, comp_h],
+        "polarity": polarity,
+        "source": "agent_proposal",
+        "score": round(float(contrast), 4),
+        "area_px": area,
+        "skeleton_length_px": round(float(max(comp_w, comp_h)), 1),
+        "width_px": round(float(area) / max(comp_w, comp_h, 1), 2),
+        "equivalent_diameter_px": round(equivalent_diameter, 2),
+        "angle_abs_deg": None,
+        "type_hint": "blob",
+        "measure_status": "roi_blob",
+        "blob_method": "gray_otsu",
+        "mask_gate": gate_name,
+    }
 
 
 def box_only(bbox: list[int], type_hint: str) -> dict[str, Any]:
@@ -309,7 +438,10 @@ def main() -> int:
             )
             continue
 
-        measured = measure_line(gray, mask, bbox, config) if type_hint == "line" else None
+        if type_hint == "line":
+            measured = measure_line(gray, mask, bbox, config)
+        else:
+            measured = measure_blob(gray, mask, bbox, config)
         if measured is None:
             measured = box_only(bbox, type_hint)
             box_only_items.append({"group_id": group_id, "view": view_id, "bbox": bbox})
@@ -357,8 +489,10 @@ def main() -> int:
                 "candidate_id": measured["candidate_id"],
                 "measure_status": measured["measure_status"],
                 "bbox": measured["bbox"],
+                "area_px": measured["area_px"],
                 "skeleton_length_px": measured["skeleton_length_px"],
                 "size_ratio_line": measured["measure"]["size_ratio_line"],
+                "size_ratio_blob": measured["measure"]["size_ratio_blob"],
             }
         )
 
@@ -401,9 +535,14 @@ def main() -> int:
     )
 
     for item in added:
+        ratio = (
+            item["size_ratio_blob"]
+            if item["measure_status"] == "roi_blob"
+            else item["size_ratio_line"]
+        )
         print(
             f"added {item['candidate_id']} {item['measure_status']} "
-            f"len={item['skeleton_length_px']} ratio={item['size_ratio_line']}"
+            f"area={item['area_px']} len={item['skeleton_length_px']} ratio={ratio}"
         )
     for item in skipped:
         print(f"skipped {item['group_id']}/{item['view']} {item['reason']} -> {item['candidate_id']}")
