@@ -20,6 +20,8 @@
 | `blind_eval_protocol.md` | 盲法对照实验的预注册（样本、指标、阈值、决策规则） |
 | `build_blind_eval.py` | 生成仓库外的盲评包（42 视角、无真值/候选），映射写入 `runs/blind_eval_2026-12-03/manifest.json` |
 | `score_blind_eval.py` | 读取盲评输出并评分，写 `runs/blind_eval_2026-12-03/report.md` |
+| `calibration_protocol.md` | 阶段 7 校准的预注册（`N_min`/`r1` 的匹配规则、指标、扫描与选择规则、停止条件） |
+| `calibrate_stage7.py` | 阶段 7 校准脚本：主 PR 曲线、`N_min` 扫描、S1–S6 敏感性、按来源 TP/FP、group bootstrap、完整候选↔点匹配；输出 `runs/stage7_calibration/` |
 
 `images/`、`runs/` 不入库；`views_truth.json` 只含标签和坐标，可以入库。重新运行 `build_review.py` 时，如果 `views.csv` 已有标签或 `views_truth.json` 已存在会拒绝覆盖；确认重建用 `--force`。
 
@@ -107,6 +109,8 @@ python truth/audit_recall.py \
 ```
 
 评分前检查 `results/run_log.md` 有无越界读取，有则作废该次运行。首轮结果与解读见 `交接.md` §8.8、`实验记录.md` 7.20。
+
+首轮 20 项 agent/人工不一致已按 `实验记录.md` 7.23 / `交接.md` §8.9 裁决：p08 5 项高倍 4x+CLAHE 仍不可见，标 unsure / 倾向标签噪声；p10+p26 6 项归档 unsure；其余 9 项人工对。**裁决不回改主指标，也不改 `views_truth.json` v1 标签。**
 
 ## 成本
 
