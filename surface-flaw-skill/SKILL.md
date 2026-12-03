@@ -10,8 +10,8 @@ description: >-
   finalize.
 compatibility: "Agent Skills open standard; Python 3.12+ (tested on 3.12.10); requires an image-reading host agent"
 metadata:
-  version: "0.6.4"
-  stage: "v0.6.4 rim-band suppression only; object-relative limits shipped off (0 recall gain on 30 groups)"
+  version: "0.7.0"
+  stage: "v0.7.0 dense-scratch retune (98.5 pct + stricter geometry); point recall 34.25% -> 41.44%"
 allowed-tools: Bash Read Write
 ---
 
@@ -433,6 +433,15 @@ reported. `unjudgeable` is not "no defect".
   (135 views, 636 candidates, 0 pending / 0 unjudgeable); the four development
   groups (`item-p17`, `item-p27`, `item-p02`, `item-p12`) and six hold-out groups
   (`p04`, `p08`, `p10`, `p11`, `p13`, `p16`) remain the smoke set.
+- Line thresholds were retuned for dense scratches in v0.7.0
+  (`threshold_percentile` 98.5, `min_area` 80, `max_minor_length` 12,
+  `min_eccentricity` 0.85, aggressive fragment dedup at IoU 0.20). On the 30
+  groups this covers 19 more truth points and loses 6 (net 62 -> 75 of 181, point
+  recall 34.25% -> 41.44%) for +29 candidates (633 -> 662) and +4 clean views with
+  candidates. The gained candidates were spot-checked as real faint scratches.
+  Caveat: the 636 stage-9 judgments cannot be reused (candidate ids renumber), so
+  the tier-level regression is pending; a fresh run needs the host to judge 662
+  candidates.
 - Candidate geometry limits can be made object-relative (`scale.enabled`, **off by
   default** as of v0.6.3): `line.min_area`, `line.min_major_length`,
   `line.max_minor_length`, and `blob.min_area` shrink with object scale and are
@@ -448,9 +457,9 @@ reported. `unjudgeable` is not "no defect".
   rim case the measured segment moved from the outline (216 px, 6 px outside the
   rim) to the scratch (88 px, inside it). Set the flag to `false` to restore the
   old ranking.
-- The known faint bright scratch on `item-p11` is still missed by the base line
-  threshold alone: its tophat response fluctuates around the 99.3 percentile
-  and breaks into sub-threshold fragments. A global low-threshold
+- The known faint bright scratch on `item-p11` was originally missed by the base
+  line threshold: its tophat response hovers near the percentile cut and breaks
+  into sub-threshold fragments. A global low-threshold
   fragment-linking channel was implemented and rejected: pairwise linking
   recovered at most 1/5 views, while tile-adaptive/Hough variants added 40–63
   candidates per view on `p17`/`p27`. Two narrower paths are shipped: an
